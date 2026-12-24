@@ -207,6 +207,9 @@ var miscTranslations = {
 	"you-have-been-transferred": "You've been transferred to a different room",
 	"you-have-been-activated": "The director has now allowed you to see others in the room",
 	"you-not-yet-activated": "Please wait until the director brings you into the room",
+	"guest-join-denied": "The director didn't let you in.\n\nIf you think that's a mistake, contact them, then reload this page to ask again.",
+	"guest-no-devices": "We couldn't find a camera or microphone.\n\nConnect one, then go back and try again. You can also join without them, but nobody will see or hear you.",
+	"guest-join-expired": "Your request to join timed out.\n\nReload this page to ask again.",
 	"you-are-no-longer-a-co-director": "You are no longer a co-director as you were transferred.",
 	"transferred": "Transferred",
 	"room-changed": "Your room has changed",
@@ -3037,6 +3040,18 @@ function warnUser(message, timeout = false, sanitize = true, modalID = false, re
 		return;
 	}
 
+	if (session.guestJoin) {
+		if (modalID === "joinpending" || modalID === 123) {
+			// Approval and hold notices stay on screen without blocking the guest's own controls.
+			getById("guestWaiting").classList.remove("hidden");
+			return modalID;
+		} else if (message === "The director denied your join request.") {
+			message = getTranslation("guest-join-denied"); // webrtc.js supplies the fixed English text
+		} else if (message === "Your join request expired. Please try joining again.") {
+			message = getTranslation("guest-join-expired");
+		}
+	}
+
 	if (document.getElementById("modalBackdrop")) {
 		getById("alertModal").innerHTML = ""; // Delete modal
 		getById("alertModal").remove();
@@ -3086,6 +3101,10 @@ function closeModal(ele = false, modalID = false) {
 		var cancel = ele.querySelector("button[id^='cancel_']") || ele.querySelector(".modalClose");
 		if (cancel) cancel.click();
 		return;
+	}
+
+	if (session.guestJoin && !ele && (modalID === "joinpending" || modalID === "123")) {
+		getById("guestWaiting").classList.add("hidden");
 	}
 
 	if (modalID && !ele) {
@@ -27677,6 +27696,13 @@ function publishWebcam(btn = false, miconly = false) {
 			return;
 		}
 
+		if (session.guestJoin) {
+			var guestName = sanitizeLabel(getById("guestJoinName").value);
+			if (guestName) {
+				session.label = guestName;
+			}
+		}
+
 		if (getById("passwordBasicInput").value.length) {
 			session.password = getById("passwordBasicInput").value;
 			session.password = sanitizePassword(session.password);
@@ -40666,7 +40692,7 @@ function applyAudioOutputSink(ele, eleSink, successMessage, forceReset) {
 
 	function setRequestedSink() {
 		try {
-			return Promise.resolve(ele.setSinkId(eleSink))
+			return Promise.resolve(ele.setSinkId(SafariVersion && eleSink === "default" ? "" : eleSink))
 				.then(function () {
 					log(successMessage);
 					return true;
@@ -40734,8 +40760,9 @@ function settleAudioOutputSinks(changes) {
 function resetupAudioOut(ele = false, forceReset = false) {
 	// this re-sets ALL output devices / sources
 	log("resetupAudioOut");
-	if (iOS || iPad || SafariVersion || (ChromiumVersion && session.mobile)) {
-		// TODO : TEST TO SEE IF THIS WORKS WITH SAFARI? it might.
+	// Newer desktop Safari can switch speakers, but only leave its default path once one has been chosen.
+	var safariSink = SafariVersion && !iOS && !iPad && session.sink && typeof HTMLMediaElement.prototype.setSinkId === "function";
+	if (iOS || iPad || (SafariVersion && !safariSink) || (ChromiumVersion && session.mobile)) {
 		if (ele) {
 			return Promise.resolve(true);
 		}
@@ -43384,7 +43411,7 @@ async function grabVideo(quality = 0, eleName = "previewWebcam", selector = "sel
 					if (document.getElementById("gowebcam").dataset.audioready == "true") {
 						document.getElementById("gowebcam").disabled = false;
 						//document.getElementById("gowebcam").innerHTML = getTranslation("start");
-						miniTranslate(document.getElementById("gowebcam"), "start");
+						miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 						focusPreviewStart();
 					}
 				}
@@ -43930,7 +43957,7 @@ async function grabVideo(quality = 0, eleName = "previewWebcam", selector = "sel
 									if (document.getElementById("gowebcam").dataset.audioready == "true") {
 										document.getElementById("gowebcam").disabled = false;
 										//document.getElementById("gowebcam").innerHTML = getTranslation("start");
-										miniTranslate(document.getElementById("gowebcam"), "start");
+										miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 										focusPreviewStart();
 									}
 								}
@@ -45868,7 +45895,7 @@ function senderAudioUpdate(callbackUUID = false, videoSource = null) {
 		document.getElementById("gowebcam").dataset.audioready = true;
 		if (document.getElementById("gowebcam").dataset.ready && document.getElementById("gowebcam").dataset.ready == "true") {
 			document.getElementById("gowebcam").disabled = false;
-			miniTranslate(document.getElementById("gowebcam"), "start");
+			miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 			focusPreviewStart();
 		}
 	}
@@ -57020,6 +57047,9 @@ async function requestBasicPermissions(constraint = { video: true, audio: true }
 						return;
 					}
 					closeModal();
+					if (session.guestJoin && removeAudio) {
+						warnUser(getTranslation("guest-no-devices")); // permission exists, but there is no device to use
+					}
 					if (callback) {
 						callback(miconly);
 					}
@@ -57069,6 +57099,11 @@ async function requestBasicPermissions(constraint = { video: true, audio: true }
 						console.warn(err); /* handle the error */
 						if (err.name == "NotFoundError" || err.name == "DevicesNotFoundError") {
 							//required track is missing
+							if (session.guestJoin) {
+								setTimeout(function () {
+									warnUser(getTranslation("guest-no-devices"));
+								}, 1);
+							}
 						} else if (err.name == "NotReadableError" || err.name == "TrackStartError") {
 							//webcam or mic are already in use
 						} else if (err.name == "OverconstrainedError" || err.name == "ConstraintNotSatisfiedError") {
@@ -57077,6 +57112,12 @@ async function requestBasicPermissions(constraint = { video: true, audio: true }
 							//permission denied in browser
 							if (isIFrame) {
 								console.error('Make sure that this IFRAME has the correct permissions allowed, ie:\n\niframe.allow = "autoplay;camera;microphone;fullscreen;picture-in-picture;display-capture;midi;geolocation;screen-wake-lock;";');
+							}
+							if (session.guestJoin) {
+								// Let the guest ask again after changing the browser's setting.
+								getById("gowebcam").style.display = "none";
+								getById("getPermissions").disabled = false;
+								getById("getPermissions").style.display = "";
 							}
 							if (!session.cleanOutput) {
 								setTimeout(function () {
@@ -57565,7 +57606,7 @@ function setupWebcamSelection(miconly = false) {
 					if (document.getElementById("gowebcam")) {
 						document.getElementById("gowebcam").disabled = false;
 						//document.getElementById("gowebcam").innerHTML = getTranslation("start");
-						miniTranslate(document.getElementById("gowebcam"), "start");
+						miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 						document.getElementById("gowebcam").dataset.audioready = "true";
 						document.getElementById("gowebcam").dataset.ready = "true";
 						focusPreviewStart();
@@ -57596,7 +57637,7 @@ function setupWebcamSelection(miconly = false) {
 						document.getElementById("gowebcam").dataset.ready = "true";
 						if (document.getElementById("gowebcam").dataset.audioready == "true") {
 							document.getElementById("gowebcam").disabled = false;
-							miniTranslate(document.getElementById("gowebcam"), "start");
+							miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 							focusPreviewStart();
 							//document.getElementById("gowebcam").innerHTML = getTranslation("start");
 						}
@@ -58085,6 +58126,103 @@ function createIframePopup(roomid = session.roomid) {
 	return; // ignore the rest.
 }
 
+function setupGuestJoin() {
+	// Rearranges the existing room-guest controls; their IDs and handlers are unchanged.
+	session.guestJoin = true;
+	document.body.classList.add("guest-join");
+	["guestJoinTop", "guestJoinPlaceholder", "guestJoinIntro", "guestJoinFooter", "guestJoinPreview", "guestJoinSetup", "guestJoinMore"].forEach(function (id) {
+		getById(id).classList.remove("hidden");
+	});
+	getById("guestJoinRoom").innerText = session.roomid;
+	miniTranslate(getById("videoCaption"), "guest-camera", "Camera");
+	miniTranslate(getById("inputCaption"), "guest-microphone", "Microphone");
+	if (session.label) {
+		// sanitizeLabel escapes HTML; a textarea decodes it as plain text for editing.
+		var labelText = document.createElement("textarea");
+		labelText.innerHTML = session.label;
+		getById("guestJoinName").value = labelText.value;
+	}
+
+	getById("guestJoinVideo").appendChild(getById("previewWebcam"));
+	getById("guestJoinMeterBar").appendChild(getById("meter1"));
+	getById("guestJoinMeterBar").appendChild(getById("meter2"));
+
+	["headphonesDiv", "effectsDiv", "videoSettings", "avatarDiv"].forEach(function (id) {
+		getById("guestJoinOptions").appendChild(getById(id));
+	});
+	if (session.effect === false && getById("effectSelector").style.display !== "none") {
+		getById("effectsDiv").style.display = "block"; // stays hidden when the link turns effects off
+	}
+
+	// Match the reading and tab order to the layout, with the join button last.
+	var inner = getById("add_camera_inner");
+	var joinButton = getById("gowebcam").parentNode;
+	["guestJoinPreview", "guestJoinSetup", "infof", "videoMenu", "audioMenu", "guestAudioMode", "guestJoinMore", "guestJoinOptions", "rememberStreamID", "SafariWarning", "oldiOSWarning", "guestTips", "consentWarning", "getPermissions"].forEach(function (id) {
+		inner.appendChild(getById(id));
+	});
+	inner.appendChild(joinButton);
+	setupGuestAudioMode();
+	getById("SafariWarning").classList.add("hidden"); // Safari guests are supported, so do not send them to another browser
+}
+
+function setupGuestAudioMode() {
+	if (session.audioDevice === 0) {
+		return; // this link shares no microphone
+	}
+	var link = {
+		stereo: session.stereo,
+		mono: session.mono,
+		echoCancellation: session.echoCancellation,
+		autoGainControl: session.autoGainControl,
+		noiseSuppression: session.noiseSuppression,
+		voiceIsolation: session.voiceIsolation,
+		audioInputChannels: session.audioInputChannels,
+		outboundAudioBitrate: session.outboundAudioBitrate
+	};
+	var modes = { voice: link, music: link };
+	var linkIsMusic = link.echoCancellation === false && link.autoGainControl === false && link.noiseSuppression === false;
+	if (linkIsMusic) {
+		modes.voice = Object.assign({}, link, { stereo: false, mono: !!Firefox, echoCancellation: null, autoGainControl: null, noiseSuppression: null, outboundAudioBitrate: false });
+	} else {
+		// Same as &proaudio for a guest. Viewers otherwise ask for a speech bitrate, so raise what is sent.
+		modes.music = Object.assign({}, link, { stereo: 5, mono: false, echoCancellation: false, autoGainControl: false, noiseSuppression: false, voiceIsolation: false, outboundAudioBitrate: link.outboundAudioBitrate || 160 });
+	}
+	session.guestAudioModes = modes;
+	getById("guestAudioMode").classList.remove("hidden");
+	getById("guestAudioMusic").checked = linkIsMusic;
+	getById("guestAudioVoice").checked = !linkIsMusic;
+	updateGuestAudioMode(linkIsMusic);
+}
+
+function updateGuestAudioMode(isMusic) {
+	getById("guestAudioMusicHint").classList.toggle("hidden", !isMusic);
+	document.querySelectorAll(".gear_microphone").forEach(function (ele) {
+		ele.classList.toggle("hidden", !isMusic);
+	});
+	getById("micStereoMonoInput").checked = session.audioInputChannels == 1;
+	getById("micStereoMonoInput3").checked = session.audioInputChannels == 1;
+}
+
+function setGuestAudioMode(mode) {
+	Object.assign(session, session.guestAudioModes[mode]);
+	updateGuestAudioMode(mode === "music");
+
+	var joinButton = getById("gowebcam");
+	if (joinButton.dataset.audioready != "true") {
+		return; // the microphone is not open yet; it will open with these settings
+	}
+	joinButton.disabled = true;
+	joinButton.dataset.audioready = "false";
+	miniTranslate(joinButton, "waiting-for-mic-to-load");
+	activatedPreview = false;
+	grabAudio("#audioSource");
+}
+
+function toggleGuestJoinOptions() {
+	var hidden = getById("guestJoinOptions").classList.toggle("hidden");
+	getById("guestJoinMore").setAttribute("aria-expanded", !hidden);
+}
+
 function focusPreviewStart() {
 	// A late device update must not move focus away from a control or a warning.
 	var active = document.activeElement;
@@ -58214,7 +58352,7 @@ function previewWebcam(miconly = false) {
 				document.getElementById("gowebcam").dataset.audioready = "true";
 				document.getElementById("gowebcam").disabled = false;
 				//document.getElementById("gowebcam").innerHTML = getTranslation("start");
-				miniTranslate(document.getElementById("gowebcam"), "start");
+				miniTranslate(document.getElementById("gowebcam"), session.guestJoin ? "join-room" : "start");
 				focusPreviewStart();
 			}
 		}

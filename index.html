@@ -49,6 +49,7 @@
 		<meta name="msapplication-TileColor" content="#da532c" />
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4083" />
+		<link rel="stylesheet" href="./guest-join.css?ver=5" />
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -366,6 +367,15 @@
 			</span>
 		</span>
 		<div id="mainmenu" class="row" style="opacity: 0;">
+			<div id="guestJoinTop" class="hidden">
+				<span id="guestJoinBrand"><img src="./media/hegarty-tech-icon.svg" width="34" height="34" alt="" /><span>hegarty<b>.tech</b></span></span>
+				<span id="guestJoinRoomLabel"><span data-translate="guest-room">Room:</span> <span id="guestJoinRoom"></span></span>
+			</div>
+			<div id="guestJoinPlaceholder" class="hidden"><span data-translate="guest-preview-placeholder">Your camera preview will appear here</span></div>
+			<div id="guestJoinIntro" class="hidden">
+				<h1 data-translate="guest-ready-to-join">Ready to <em>join?</em></h1>
+				<p data-translate="guest-permission-notice">Next, your browser will ask to use your camera and microphone. You can check both before anyone sees or hears you.</p>
+			</div>
 			<div id="container-1" title="Add Group Chat to OBS"  alt="Add Group Chat to OBS" tabindex="1" role="button" aria-pressed="false" onkeydown="enterPressedClick(event,this);" onkeyup="enterPressedClick(event,this);" class="column columnfade pointer card" style=" overflow-y: auto;">
 				
 					<h2>
@@ -485,7 +495,7 @@
 									</tr>
 									<tr>
 										<th style="text-align:end; padding: 5px;">
-											<input id="requireApprovalForRoom" aria-labelledby="requireApprovalForRoomCaption" type="checkbox" autocomplete="off" title="Require the director to approve guests before they can join this room.">
+											<input id="requireApprovalForRoom" aria-labelledby="requireApprovalForRoomCaption" type="checkbox" autocomplete="off" checked title="Require the director to approve guests before they can join this room.">
 										</th>
 										<th style="text-align:start;">
 											<b>
@@ -540,6 +550,32 @@
 					<span data-translate="add-your-camera">Add your Camera to OBS</span>
 				</h2>
 				<div class="container-inner" id="add_camera_inner">
+					<div id="guestJoinPreview" class="hidden">
+						<div id="guestJoinVideo"></div>
+						<div id="guestJoinMeter">
+							<span data-translate="guest-test-mic">Say something to test your mic</span>
+							<span id="guestJoinMeterBar" aria-hidden="true"></span>
+						</div>
+					</div>
+					<div id="guestJoinSetup" class="hidden">
+						<h1 data-translate="guest-look-and-sound">Look and sound <em>good?</em></h1>
+						<label for="guestJoinName" data-translate="guest-your-name">Your name</label>
+						<input type="text" id="guestJoinName" maxlength="100" autocomplete="name" />
+					</div>
+					<div id="guestAudioMode" class="hidden" role="radiogroup" aria-labelledby="guestAudioModeLabel">
+						<span id="guestAudioModeLabel" data-translate="guest-audio-mode">What are you sharing?</span>
+						<div id="guestAudioModeOptions">
+							<input type="radio" id="guestAudioVoice" name="guestAudioMode" autocomplete="off" checked onchange="setGuestAudioMode('voice');" />
+							<label for="guestAudioVoice" data-translate="guest-audio-voice">Voice</label>
+							<input type="radio" id="guestAudioMusic" name="guestAudioMode" autocomplete="off" onchange="setGuestAudioMode('music');" />
+							<label for="guestAudioMusic" data-translate="guest-audio-music">Music or instrument</label>
+						</div>
+						<p id="guestAudioMusicHint" class="hidden" data-translate="guest-audio-music-hint">Wear headphones, because echo cancellation is off. Tick Mono if your sound is only on one side.</p>
+					</div>
+					<button type="button" id="guestJoinMore" class="hidden" aria-expanded="false" aria-controls="guestJoinOptions" onclick="toggleGuestJoinOptions();">
+						<span data-translate="guest-more-options">Speaker, background and quality</span>
+					</button>
+					<div id="guestJoinOptions" class="hidden"></div>
 					<br />
 					<p>
 						<video id="previewWebcam" class="previewWebcam task" aria-label="Camera preview" data-translate-aria="camera-preview" title="Right-click this video for additional options" data-menu="context-menu-video" oncanplay="updateStats();" controlsList="nodownload" muted autoplay playsinline ></video>
@@ -1006,6 +1042,12 @@
 				</div>
 			</div>
 			
+			<div id="guestJoinFooter" class="hidden">
+				<span>Powered by VDO.Ninja</span>
+				<a href="https://github.com/wmhegarty/vdo.ninja" target="_blank" rel="noopener">Source code</a>
+				<a href="https://docs.vdo.ninja/help/privacy-and-security-details/vdo.ninja-terms-of-service" target="_blank" rel="noopener">Terms</a>
+				<a href="https://docs.vdo.ninja/help/privacy-and-security-details/vdo.ninja-privacy-policy" target="_blank" rel="noopener">Privacy</a>
+			</div>
 			<div id="dropButton" onclick="dropDownButtonAction(event)" title="More Options" aria-hidden="true"><i class="las la-chevron-down" aria-hidden="true"></i></div>
 			
 			<div id="container-5" class="column columnfade pointer card hidden" style=" overflow-y: auto;">
@@ -3385,6 +3427,10 @@
 			</label>
 		</div>
 		<div id="gridlayout"></div>
+		<div id="guestWaiting" class="hidden" role="status">
+			<h2 data-translate="guest-waiting-title">Waiting for the <em>director</em></h2>
+			<p data-translate="guest-waiting-message">They'll let you in shortly. Keep this page open. Headphones help prevent echo.</p>
+		</div>
             <audio id="testtone" style="display:none;" preload="none">
                 <source src="./media/tone.mp3" type="audio/mpeg"> 
                 <source src="./media/tone.ogg" type="audio/ogg"> 
@@ -3609,8 +3655,8 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14294" onerror="retryStartupOnBackup()"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1129" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14297" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1130" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.
 			function showStartupError(error) {

@@ -1478,13 +1478,6 @@ function initIndexAuthUI() {
     }
     toggleSSOOptions(!!ssoToggle.checked);
   }
-
-  const roomApprovalToggle = document.getElementById('requireApprovalForRoom');
-  if (roomApprovalToggle) {
-    try {
-      roomApprovalToggle.checked = new URLSearchParams(window.location.search).has('requireapproval');
-    } catch (e) {}
-  }
 }
 
 window.toggleSSOOptions = toggleSSOOptions;

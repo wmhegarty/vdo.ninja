@@ -1,0 +1,706 @@
+/*
+	hegarty.tech guest join screen.
+	Every rule is scoped to body.guest-join, set by setupGuestJoin() in lib.js for room guests only.
+	Loaded straight after main.css, so &css and &base64css overrides still come last.
+*/
+@font-face {
+	font-family: "Geist";
+	src: url("./thirdparty/geist/geist-variable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+.guest-join {
+	--gj-bg: #09090c;
+	--gj-surface: #111111;
+	--gj-raised: #1a1a1a;
+	--gj-line: #2a2a2a;
+	--gj-control-line: #6a6a6a;
+	--gj-text: #faf8f2;
+	--gj-soft: #d1cfcd;
+	--gj-muted: #aaaaaa;
+	--gj-orange: #e8652b;
+	--gj-orange-light: #ff884d;
+	--gj-gold: #f59e3f;
+	--gj-font: "Geist", Arial, sans-serif;
+	--gj-side: max(24px, calc((100vw - 1080px) / 2));
+	--gj-preview: calc((100vw - 2 * var(--gj-side)) * 0.57);
+	--gj-column: calc(var(--gj-preview) + 40px);
+}
+
+/* Page frame. #mainmenu is removed once the guest joins, taking the brand bar and footer with it. */
+.guest-join #header,
+.guest-join #dropButton,
+.guest-join #info,
+.guest-join #credits,
+.guest-join #empty-container,
+.guest-join #guestJoinOptions.hidden {
+	display: none !important;
+}
+.guest-join #mainmenu {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 112px var(--gj-side) 72px calc(var(--gj-side) + var(--gj-column));
+	overflow: auto;
+	text-align: left;
+	background: var(--gj-bg);
+	color: var(--gj-text);
+	font-family: var(--gj-font);
+	font-size: 16px;
+	line-height: 1.45;
+}
+/* Guests still need the language menu, which sits below the page in the stacking order. */
+.guest-join #miniTaskBar {
+	z-index: 22;
+}
+.guest-join #mainmenu button,
+.guest-join #mainmenu input,
+.guest-join #mainmenu select {
+	font-family: inherit;
+}
+.guest-join #mainmenu :focus:not(:focus-visible) {
+	outline: none;
+}
+.guest-join #mainmenu :focus-visible {
+	outline: 2px solid var(--gj-gold);
+	outline-offset: 3px;
+}
+.guest-join #guestJoinTop {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 21;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 28px var(--gj-side) 14px;
+	background: var(--gj-bg);
+}
+.guest-join #guestJoinBrand {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	font-size: 23px;
+	font-weight: 700;
+	letter-spacing: -0.05em;
+}
+.guest-join #guestJoinBrand img {
+	width: 38px;
+	height: 38px;
+	margin-right: 8px;
+}
+.guest-join #guestJoinBrand b {
+	color: var(--gj-orange);
+	font-weight: inherit;
+}
+.guest-join #guestJoinRoomLabel {
+	min-width: 0;
+	margin-left: 20px;
+	overflow: hidden;
+	color: var(--gj-muted);
+	font-size: 14px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.guest-join #mainmenu h1 {
+	margin: 0 0 16px;
+	color: var(--gj-text);
+	font-size: 44px;
+	font-weight: 550;
+	letter-spacing: -0.05em;
+	line-height: 1.06;
+}
+.guest-join #mainmenu h1 em,
+.guest-join #guestWaiting em {
+	color: var(--gj-orange-light);
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 1.08em;
+	font-weight: 400;
+}
+.guest-join #guestJoinFooter {
+	position: fixed;
+	bottom: 0;
+	background: var(--gj-bg);
+	left: var(--gj-side);
+	right: var(--gj-side);
+	display: flex;
+	flex-wrap: wrap;
+	padding: 16px 48px 20px 0;
+	border-top: 1px solid var(--gj-line);
+	color: var(--gj-muted);
+	font-size: 13px;
+}
+.guest-join #guestJoinFooter span {
+	margin-right: auto;
+}
+.guest-join #guestJoinFooter a {
+	margin-left: 20px;
+	color: var(--gj-muted);
+	text-decoration: none;
+}
+.guest-join #guestJoinFooter a:hover {
+	color: var(--gj-text);
+	text-decoration: underline;
+}
+
+/* Arrival: the existing camera, mic and screen cards become a main button and text links. */
+.guest-join #guestJoinPlaceholder {
+	position: absolute;
+	top: 112px;
+	left: var(--gj-side);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--gj-preview);
+	height: calc(var(--gj-preview) * 0.5625);
+	padding: 16px;
+	border-radius: 10px;
+	background: var(--gj-raised);
+	color: var(--gj-muted);
+	text-align: center;
+}
+.guest-join #guestJoinIntro {
+	padding-top: 20px;
+}
+.guest-join #guestJoinIntro p {
+	margin: 0 0 28px;
+	color: var(--gj-soft);
+	font-size: 17px;
+}
+.guest-join #mainmenu .column:not(.skip-animation) {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	max-width: 380px;
+	height: auto;
+	min-height: 48px;
+	margin: 0 0 10px !important;
+	padding: 10px 16px;
+	border: 1px solid var(--gj-control-line);
+	border-radius: 8px;
+	background: var(--gj-raised) none !important;
+	box-shadow: none;
+	transform: none;
+}
+.guest-join #mainmenu .column:not(.skip-animation) > h2 {
+	margin: 0 !important;
+	color: var(--gj-text);
+	font-size: 16px;
+	font-weight: 550;
+	line-height: 26px;
+	text-align: center;
+}
+.guest-join #mainmenu .column.pointer:hover {
+	border-color: var(--gj-gold);
+}
+.guest-join #mainmenu #container-3:not(.skip-animation) {
+	border-color: var(--gj-orange);
+	background: var(--gj-orange) none !important;
+}
+.guest-join #mainmenu #container-3:not(.skip-animation) > h2 {
+	color: #111;
+	font-weight: 650;
+}
+.guest-join #mainmenu #container-3.pointer:hover {
+	border-color: var(--gj-gold);
+	background: var(--gj-gold) none !important;
+}
+.guest-join #mainmenu #container-2:not(.skip-animation) {
+	border-color: transparent;
+	background: transparent none !important;
+}
+.guest-join #mainmenu #container-2:not(.skip-animation) > h2 {
+	color: var(--gj-soft);
+	font-weight: 450;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+/* The card script waits for these animations to end, so shorten them rather than remove them. */
+.guest-join #mainmenu .in-animation,
+.guest-join #mainmenu .out-animation {
+	animation-duration: 1ms;
+}
+
+/* Setup: an opened card fills the page under the brand bar. */
+.guest-join #mainmenu .column.skip-animation {
+	z-index: 20;
+	padding: 112px var(--gj-side) 32px !important;
+	border: 0;
+	background: var(--gj-bg) none !important;
+	box-shadow: none;
+	overflow-y: auto !important;
+	text-align: left;
+	transform: none;
+}
+.guest-join #mainmenu .column.skip-animation > h2 {
+	margin: 0 0 20px;
+	color: var(--gj-text);
+	font-size: 28px;
+	font-weight: 550;
+	letter-spacing: -0.03em;
+}
+.guest-join #container-3.skip-animation > h2,
+.guest-join #container-3a.skip-animation > h2 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+}
+.guest-join #mainmenu .container-inner {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--gj-text);
+}
+.guest-join #add_camera_inner {
+	position: relative;
+	max-width: 1080px;
+	min-height: 420px !important;
+	padding-left: var(--gj-column) !important;
+}
+.guest-join #add_camera_inner > br,
+.guest-join #add_camera_inner > center,
+.guest-join #add_camera_inner > p {
+	display: none;
+}
+.guest-join #guestJoinPreview {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--gj-preview);
+}
+.guest-join #guestJoinVideo {
+	position: relative;
+	height: calc(var(--gj-preview) * 0.5625);
+	overflow: hidden;
+	border-radius: 10px;
+	background: var(--gj-raised);
+}
+.guest-join #guestJoinVideo #previewWebcam {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100% !important;
+	max-width: none;
+	height: 100% !important;
+	max-height: none;
+	object-fit: contain;
+}
+.guest-join #add_camera_inner > div,
+.guest-join #add_camera_inner button {
+	box-shadow: none;
+}
+.guest-join #guestJoinMeter {
+	display: flex;
+	align-items: center;
+	margin-top: 14px;
+	color: var(--gj-muted);
+	font-size: 14px;
+}
+.guest-join #guestJoinMeterBar {
+	display: flex;
+	flex: 1;
+	max-width: 200px;
+	height: 8px;
+	margin-left: 14px;
+	overflow: hidden;
+	border-radius: 4px;
+	background: var(--gj-line);
+}
+.guest-join #guestJoinMeterBar .meter,
+.guest-join #guestJoinMeterBar .meter2 {
+	height: 8px;
+	background: var(--gj-gold);
+}
+.guest-join #guestJoinMeterBar .meter2 {
+	background: var(--gj-orange);
+}
+.guest-join #guestJoinSetup h1 {
+	font-size: 34px;
+}
+
+/* Form fields */
+.guest-join #add_camera_inner label {
+	color: #e8e8e8;
+}
+.guest-join #guestJoinSetup label,
+.guest-join #add_camera_inner .title {
+	display: block;
+	width: 100%;
+	margin: 0 0 6px;
+	padding: 0;
+	color: var(--gj-muted);
+	font-size: 14px;
+	font-weight: 400;
+	text-align: left;
+}
+.guest-join #add_camera_inner .title > .las,
+.guest-join #gear_webcam {
+	display: none;
+}
+.guest-join #guestJoinName,
+.guest-join #add_camera_inner select {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: 44px;
+	margin: 0;
+	padding: 0 12px;
+	border: 1px solid var(--gj-control-line);
+	border-radius: 8px;
+	background-color: var(--gj-surface);
+	box-shadow: none;
+	color: #e8e8e8;
+	font-size: 16px;
+}
+.guest-join #guestJoinName {
+	margin-bottom: 16px;
+}
+.guest-join #videoMenu,
+.guest-join #audioMenu,
+.guest-join #headphonesDiv,
+.guest-join #effectsDiv,
+.guest-join #avatarDiv,
+.guest-join #videoSettings {
+	width: 100%;
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--gj-text);
+	text-align: left;
+}
+.guest-join #videoMenu > span {
+	display: block !important;
+	padding: 0 !important;
+}
+.guest-join #multiselect-trigger {
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--gj-muted);
+}
+.guest-join ul#audioSource.multiselect-contents {
+	padding: 4px 12px;
+	border: 1px solid var(--gj-control-line) !important;
+	border-radius: 8px;
+	background: var(--gj-surface) !important;
+	font-size: 16px;
+}
+.guest-join #audioSource li {
+	padding: 6px 0;
+	background: transparent;
+}
+.guest-join ul#audioSource.multiselect-contents label,
+.guest-join ul#audioSource.multiselect-contents input:checked + label {
+	background: transparent !important;
+	color: #e8e8e8 !important;
+}
+.guest-join #guestAudioMode {
+	margin: 0 0 16px;
+	border-radius: 0;
+}
+.guest-join #guestAudioModeLabel {
+	display: block;
+	margin: 0 0 6px;
+	color: var(--gj-muted);
+	font-size: 14px;
+}
+.guest-join #guestAudioModeOptions {
+	position: relative;
+	display: flex;
+	padding: 3px;
+	border: 1px solid var(--gj-control-line);
+	border-radius: 8px;
+	background: var(--gj-surface);
+}
+.guest-join #guestAudioModeOptions input {
+	position: absolute;
+	opacity: 0;
+}
+.guest-join #guestAudioModeOptions label {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	min-height: 38px;
+	padding: 4px 10px;
+	border-radius: 6px;
+	color: var(--gj-soft);
+	font-size: 15px;
+	text-align: center;
+	cursor: pointer;
+}
+.guest-join #guestAudioModeOptions input:checked + label {
+	background: #3a2419;
+	box-shadow: inset 0 0 0 1px var(--gj-orange);
+	color: var(--gj-text);
+	font-weight: 550;
+}
+.guest-join #guestAudioModeOptions input:focus-visible + label {
+	outline: 2px solid var(--gj-gold);
+	outline-offset: 3px;
+}
+.guest-join #guestAudioMusicHint {
+	margin: 8px 0 0;
+	color: var(--gj-soft);
+	font-size: 14px;
+}
+.guest-join #audioMenu {
+	position: relative;
+}
+.guest-join #audioMenu .gear_microphone {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 2;
+	float: none;
+	height: auto;
+	color: var(--gj-soft);
+	font-size: 14px;
+}
+.guest-join #audioMenu .gear_microphone input {
+	margin-right: 6px;
+	accent-color: var(--gj-orange);
+}
+.guest-join #guestJoinMore {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	margin: 0 0 8px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--gj-soft);
+	font-size: 15px;
+	cursor: pointer;
+}
+.guest-join #guestJoinMore:before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	margin-right: 12px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+}
+.guest-join #guestJoinMore[aria-expanded="true"]:before {
+	transform: rotate(45deg);
+}
+.guest-join .testtonebutton {
+	margin-left: 12px;
+	padding: 4px 12px !important;
+	border: 1px solid var(--gj-control-line);
+	background: var(--gj-raised);
+	color: var(--gj-text);
+}
+.guest-join #webcamquality input {
+	accent-color: var(--gj-orange);
+}
+.guest-join #videoSettings {
+	display: block !important;
+	color: var(--gj-text);
+}
+.guest-join #videoSettings label {
+	color: #e8e8e8;
+}
+
+/* Main action */
+.guest-join #gowebcam,
+.guest-join #getPermissions,
+.guest-join .mainScreenShareButton {
+	width: 100%;
+	max-width: 420px;
+	min-height: 50px;
+	margin: 8px 0 0;
+	padding: 10px 16px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--gj-orange) !important;
+	box-shadow: none;
+	color: #111 !important;
+	font-size: 16px;
+	font-weight: 650 !important;
+	text-transform: none;
+	animation: none;
+}
+.guest-join #gowebcam:enabled:hover,
+.guest-join #getPermissions:enabled:hover,
+.guest-join .mainScreenShareButton:hover {
+	background: var(--gj-gold) !important;
+}
+.guest-join #gowebcam:disabled {
+	background: var(--gj-line) !important;
+	color: var(--gj-soft) !important;
+	cursor: default;
+}
+
+/* The existing close control, shown as a Back link. */
+.guest-join #mainmenu .close {
+	position: static;
+	width: auto;
+	max-width: 1080px;
+	margin: 16px 0 0;
+}
+.guest-join #container-3 .close,
+.guest-join #container-3a .close {
+	padding-left: var(--gj-column);
+}
+.guest-join #mainmenu .close .inner {
+	width: auto;
+	text-align: left;
+}
+.guest-join #mainmenu .close .inner:before,
+.guest-join #mainmenu .close .inner:after {
+	display: none;
+}
+.guest-join #mainmenu .close .labelclass {
+	display: inline-block;
+	height: auto;
+	opacity: 1;
+	color: var(--gj-soft);
+	font-size: 15px;
+	line-height: 44px;
+	text-decoration: underline;
+	text-transform: none;
+	text-underline-offset: 4px;
+}
+
+/* Waiting for approval or activation. It is not a dialog, so the guest's own controls stay usable. */
+.guest-join #guestWaiting {
+	position: fixed;
+	bottom: 110px;
+	left: 50%;
+	z-index: 6;
+	width: 460px;
+	max-width: calc(100vw - 32px);
+	padding: 22px 24px;
+	transform: translateX(-50%);
+	border: 1px solid var(--gj-line);
+	border-radius: 12px;
+	background: var(--gj-raised);
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+	color: var(--gj-text);
+	font-family: var(--gj-font);
+}
+.guest-join #guestWaiting h2 {
+	margin: 0 0 8px;
+	color: var(--gj-text);
+	font-size: 25px;
+	font-weight: 550;
+	letter-spacing: -0.04em;
+	line-height: 1.15;
+}
+.guest-join #guestWaiting p {
+	color: var(--gj-soft);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+/* Permission, device and denied messages */
+.guest-join #alertModal {
+	border-radius: 12px;
+	background: var(--gj-raised);
+	color: var(--gj-text);
+	font-family: var(--gj-font);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.5;
+}
+.guest-join .alertModalInner {
+	max-width: 560px;
+	padding: 28px;
+	border: 1px solid var(--gj-line) !important;
+	background-color: var(--gj-raised) !important;
+}
+.guest-join #alertModal h1,
+.guest-join #alertModal h3 {
+	padding-right: 28px;
+	color: var(--gj-text);
+	font-size: 24px;
+	font-weight: 550;
+	letter-spacing: -0.03em;
+}
+.guest-join #alertModal a {
+	color: var(--gj-orange-light) !important;
+}
+.guest-join #alertModal .modalClose {
+	top: 8px;
+	right: 14px;
+	color: var(--gj-soft);
+	font-weight: 400;
+}
+
+@media (max-width: 820px) {
+	.guest-join {
+		--gj-side: 16px;
+		--gj-preview: calc(100vw - 32px);
+		--gj-column: 0px;
+	}
+	.guest-join #mainmenu {
+		padding: 92px 16px 88px;
+	}
+	.guest-join #guestJoinPlaceholder {
+		position: static;
+		width: 100%;
+		margin-bottom: 8px;
+	}
+	.guest-join #guestJoinTop {
+		padding-top: 18px;
+		padding-bottom: 12px;
+	}
+	.guest-join #mainmenu .column.skip-animation {
+		padding-top: 80px !important;
+	}
+	.guest-join #guestJoinFooter {
+		padding-right: 0;
+	}
+	.guest-join #guestJoinFooter a {
+		margin-left: 14px;
+	}
+	.guest-join #guestJoinIntro {
+		padding-top: 12px;
+	}
+	.guest-join #mainmenu h1 {
+		font-size: 38px;
+	}
+	.guest-join #guestJoinIntro p {
+		font-size: 17px;
+	}
+	.guest-join #mainmenu .column:not(.skip-animation),
+	.guest-join #gowebcam,
+	.guest-join #getPermissions {
+		max-width: none;
+	}
+	.guest-join #add_camera_inner {
+		min-height: 0 !important;
+		padding-left: 0 !important;
+	}
+	.guest-join #guestJoinPreview {
+		position: static;
+		width: 100%;
+		margin-bottom: 24px;
+	}
+	.guest-join #guestJoinSetup h1 {
+		font-size: 30px;
+	}
+	.guest-join #container-3 .close,
+	.guest-join #container-3a .close {
+		padding-left: 0;
+		text-align: center;
+	}
+}

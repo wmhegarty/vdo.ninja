@@ -458,7 +458,7 @@ async function main() {
 		authStyle.rel = "stylesheet";
 		authStyle.href = "./auth-styles.css";
 		document.head.appendChild(authStyle);
-		authLoading = loadScript("./auth-client.js?v=20").then(function () {
+		authLoading = loadScript("./auth-client.js?v=21").then(function () {
 			if (!window.vdoAuth || typeof window.vdoAuth.init !== "function") {
 				throw new Error("Authentication client did not initialize.");
 			}
@@ -8184,6 +8184,13 @@ async function main() {
 				miniTranslate(getById("add_camera"), "join-room-with-camera", "Join Room with Camera");
 			}
 			miniTranslate(getById("add_screen"), "share-screen-with-room", "Screenshare with Room");
+			if (!session.director && session.scene === false && !session.autostart && !session.dataMode && !session.cleanOutput) {
+				if (session.videoDevice !== 0 && session.audioDevice !== 0 && !session.optionalMicOnly) {
+					miniTranslate(getById("add_camera"), "guest-set-up-devices", "Set up camera and mic");
+				}
+				miniTranslate(getById("add_screen"), "share-your-screen", "Share your Screen");
+				setupGuestJoin();
+			}
 		} else {
 			if (session.videoDevice === 0) {
 				miniTranslate(getById("add_camera"), "share-your-mic", "Share your Microphone");
