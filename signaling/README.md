@@ -38,6 +38,7 @@ ORIGINS=https://live.example.com STATE_FILE=/var/lib/signaling/rooms.json PORT=8
 | `STATE_FILE` | Where locked rooms are saved. Room keys are stored as hashes. Empty keeps them in memory only. |
 | `RETURN_SECONDS` | How long a guest can return without asking. Default 120. |
 | `LOGIN_URL` | Address that checks a login. Empty means no logins. |
+| `STATUS_PORT` | A second port that lists the rooms in use, with numbers of guests but no names. It has no login, so keep it private. Off by default. |
 | `PORT` | Default 8080. |
 
 The proxy must set `X-Real-IP`, which the limit on connections per address uses, and must not let visitors choose its value.

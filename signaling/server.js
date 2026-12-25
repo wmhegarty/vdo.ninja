@@ -21,6 +21,7 @@ const { createHash, randomUUID, timingSafeEqual } = require("crypto");
 const { WebSocketServer, WebSocket } = require("ws");
 
 const PORT = Number(process.env.PORT) || 8080;
+const STATUS_PORT = Number(process.env.STATUS_PORT) || 0; // tells other programs on the same private network which rooms are in use
 const ORIGINS = (process.env.ORIGINS || "").split(",").filter(Boolean); // such as https://live.example.com
 const STATE_FILE = process.env.STATE_FILE || "";
 const LOGIN_URL = process.env.LOGIN_URL || ""; // answers 2xx to the cookies of someone who is signed in, as oauth2-proxy's /oauth2/auth does
@@ -631,6 +632,29 @@ function stop() {
 }
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
+
+function readStatus() {
+	const ids = new Set([...rooms.keys(), ...locks.keys()]);
+	return [...ids].map(id => {
+		const room = rooms.get(id);
+		const lock = getLock(id);
+		const members = room ? [...room.members] : [];
+		return {
+			id: id,
+			live: !!room && !!room.director,
+			guests: members.filter(member => member !== room.director && !member.scene && !(lock && sameKey(lock.key, member.key))).length,
+			waiting: room ? room.waiting.size : 0,
+			lastUsed: lock ? lock.until - LOCK_LIFETIME : 0
+		};
+	});
+}
+
+if (STATUS_PORT) {
+	http.createServer((request, response) => {
+		response.writeHead(200, { "Content-Type": "application/json" });
+		response.end(JSON.stringify(readStatus()));
+	}).listen(STATUS_PORT);
+}
 
 load();
 server.listen(PORT, () => {
