@@ -12,6 +12,7 @@ What it adds to the original:
 - Only someone with the room key can become the director of a room that has one, skip the approval, or move guests in without it.
 - Rooms stay locked while the director is away and when this server restarts.
 - Messages pass only between browsers that share a room or already watch each other.
+- With a login service, only people who are signed in can direct rooms, and guests can only join rooms those people opened.
 - Limits on message size, message rate and connections, and a check that visitors come from the right site.
 */
 const fs = require("fs");
@@ -22,6 +23,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 const PORT = Number(process.env.PORT) || 8080;
 const ORIGINS = (process.env.ORIGINS || "").split(",").filter(Boolean); // such as https://live.example.com
 const STATE_FILE = process.env.STATE_FILE || "";
+const LOGIN_URL = process.env.LOGIN_URL || ""; // answers 2xx to the cookies of someone who is signed in, as oauth2-proxy's /oauth2/auth does
 const LOCK_LIFETIME = 30 * 86400000; // a room's lock is forgotten this long after its director last used it
 const RETURN_TIME = (Number(process.env.RETURN_SECONDS) || 120) * 1000; // a guest who drops out can return without asking again
 const HEARTBEAT = 20000;
@@ -33,7 +35,7 @@ const clients = new Map(); // UUID -> client
 const streams = new Map(); // stream ID -> client
 const watchers = new Map(); // stream ID -> clients waiting for it
 const rooms = new Map(); // room ID -> { members, waiting, director }
-const locks = new Map(); // room ID -> { key, approval, cap, until, returning }
+const locks = new Map(); // room ID -> { key, approval, cap, until, returning, director }
 const addresses = new Map(); // IP address -> number of connections
 
 // ---- Saved locks ----
@@ -173,8 +175,28 @@ function checkAlive(client, callback) {
 
 // ---- Joining, waiting and approval ----
 
+function checkLogin(client, callback) {
+	if (!LOGIN_URL || client.signedIn) {
+		callback();
+		return;
+	}
+	fetch(LOGIN_URL, { headers: { cookie: client.cookie }, redirect: "manual", signal: AbortSignal.timeout(3000) })
+		.then(answer => {
+			client.signedIn = answer.ok;
+		})
+		.catch(error => console.error("Could not check a login:", error.message))
+		.then(callback);
+}
+
 function rememberReturn(client) {
 	if (!client.room) return;
+	const room = rooms.get(client.room);
+	const ownLock = getLock(client.room);
+	if (ownLock && room && room.director === client) {
+		// Lets a show go on if the login runs out, or can't be checked, just as the director reconnects.
+		ownLock.director = { visitor: client.visitor, until: Date.now() + RETURN_TIME };
+		save();
+	}
 	[client.room, client.home].forEach(id => {
 		const lock = id && getLock(id);
 		if (!lock || !lock.approval) return;
@@ -231,9 +253,11 @@ function joinRoom(client, data) {
 		const room = getRoom(id);
 		let lock = getLock(id);
 		const hasKey = !!lock && sameKey(lock.key, key);
+		const wasDirector = !!lock && !!lock.director && lock.director.visitor === client.visitor && lock.director.until > Date.now();
+		const mayDirect = LOGIN_URL ? client.signedIn || wasDirector : !lock || !lock.key || hasKey;
 
-		if (data.claim === true && !room.director && (!lock || !lock.key || hasKey)) {
-			if (key || settings.requireApproval === true) {
+		if (data.claim === true && !room.director && mayDirect) {
+			if (LOGIN_URL || key || settings.requireApproval === true) {
 				lock = {
 					key: key,
 					approval: settings.requireApproval === true,
@@ -250,20 +274,21 @@ function joinRoom(client, data) {
 			}
 			enter(client, id, true);
 			[...room.waiting].forEach(guest => {
-				if (lock && lock.approval) askDirector(guest);
+				if (lock && lock.approval && !sameKey(lock.key, guest.key)) askDirector(guest);
 				else admit(guest, id);
 			});
 			return;
 		}
 
 		client.claimed = data.claim === true;
-		const returning = !!lock && mayReturn(client, lock);
-		if (!hasKey && room.members.size + room.waiting.size >= (lock ? lock.cap : ROOM_CAP)) {
+		const trusted = hasKey || client.signedIn || (!!lock && mayReturn(client, lock));
+		const needsApproval = lock ? lock.approval : !!LOGIN_URL; // with logins, a room nobody opened yet may not be a real one
+		if (!hasKey && !client.signedIn && room.members.size + room.waiting.size >= (lock ? lock.cap : ROOM_CAP)) {
 			tidyRoom(id);
 			send(client, { request: "alert", message: "Room is full" });
 			return;
 		}
-		if (lock && lock.approval && !hasKey && !returning) {
+		if (needsApproval && !trusted) {
 			client.waitingFor = id;
 			client.askedAt = Date.now();
 			room.waiting.add(client);
@@ -274,13 +299,16 @@ function joinRoom(client, data) {
 		enter(client, id, client.claimed ? false : undefined);
 	};
 
-	const director = rooms.has(id) && rooms.get(id).director;
-	if (data.claim === true && director) {
-		client.joining = true;
-		checkAlive(director, finish);
+	if (data.claim !== true) {
+		finish();
 		return;
 	}
-	finish();
+	client.joining = true;
+	checkLogin(client, () => {
+		const director = rooms.has(id) && rooms.get(id).director;
+		if (director) checkAlive(director, finish);
+		else finish();
+	});
 }
 
 function answerRequest(director, data) {
@@ -297,6 +325,7 @@ function answerRequest(director, data) {
 	}
 	room.waiting.delete(guest);
 	guest.waitingFor = "";
+	guest.denied = true;
 	send(guest, { request: "joinrequestresult", result: "denied" });
 }
 
@@ -358,7 +387,7 @@ function migrate(director, data) {
 			send(director, { request: "alert", message: "Room is full" });
 			return;
 		}
-		if (lock && lock.approval && !sameKey(lock.key, director.key)) {
+		if (lock && lock.approval && !director.signedIn && !sameKey(lock.key, director.key)) {
 			guest.movingTo = destination;
 			guest.askedAt = Date.now();
 			next.waiting.add(guest);
@@ -407,6 +436,10 @@ function seed(client, data) {
 	}
 	const publish = function () {
 		if (!clients.has(client.uuid)) return;
+		if (LOGIN_URL && !client.room && !client.signedIn) {
+			if (!client.denied) send(client, { request: "alert", message: "This link doesn't belong to a room. Ask your host for a new one." });
+			return;
+		}
 		if (streams.has(streamID) && streams.get(streamID) !== client) {
 			send(client, { request: "alert", message: "Stream ID is already in use." });
 			return;
@@ -424,12 +457,13 @@ function seed(client, data) {
 			send(client, { request: "offerSDP", UUID: viewer.uuid });
 		});
 	};
-	const holder = streams.get(streamID);
-	if (holder && holder !== client) {
-		checkAlive(holder, publish);
-		return;
-	}
-	publish();
+	const claimStream = function () {
+		const holder = streams.get(streamID);
+		if (holder && holder !== client) checkAlive(holder, publish);
+		else publish();
+	};
+	if (client.room) claimStream();
+	else checkLogin(client, claimStream);
 }
 
 // ---- Connections ----
@@ -530,6 +564,8 @@ wss.on("connection", (ws, request) => {
 		ws: ws,
 		visitor: request.visitor,
 		address: readAddress(request),
+		cookie: request.headers.cookie || "",
+		signedIn: false,
 		room: "",
 		home: "", // the room this browser joined itself, and returns to if it reconnects after being moved
 		waitingFor: "",
@@ -537,6 +573,7 @@ wss.on("connection", (ws, request) => {
 		key: "",
 		joining: false,
 		claimed: false,
+		denied: false,
 		askedAt: 0,
 		label: "",
 		scene: "",

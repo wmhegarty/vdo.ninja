@@ -15,6 +15,14 @@ It is not for use with Steve Seguin's hosted services. A site that uses it must 
 - A guest who loses the connection or reloads can return within two minutes without asking again.
 - A room that its director has never opened is not locked yet. Open it before you send out the link.
 
+## Logins
+
+With `LOGIN_URL`, only people who are signed in can direct a room, whatever the link says. Guests need no login, but can only join rooms that a signed-in director has opened. Until then they wait. A room key still lets OBS links in without approval, but no longer makes anyone the director. Publishing without a room needs a login too; watching such a stream does not.
+
+Everyone who can sign in is trusted with every room: they can direct it while its director is away and enter it without approval or its key. Rooms do not belong to separate accounts, so only allow people you would trust with all of them.
+
+The server passes on the browser's cookies to `LOGIN_URL` and expects a 2xx answer for someone who is signed in, as the `/oauth2/auth` address of [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) gives. The login cookie must reach `/signaling`, so use the same host.
+
 ## Running it
 
 Needs Node.js 22 or newer, behind a proxy that provides HTTPS and forwards `/signaling` on the same host as the pages:
@@ -29,6 +37,7 @@ ORIGINS=https://live.example.com STATE_FILE=/var/lib/signaling/rooms.json PORT=8
 | `ORIGINS` | Sites whose pages may connect, separated by commas. Empty allows any. |
 | `STATE_FILE` | Where locked rooms are saved. Room keys are stored as hashes. Empty keeps them in memory only. |
 | `RETURN_SECONDS` | How long a guest can return without asking. Default 120. |
+| `LOGIN_URL` | Address that checks a login. Empty means no logins. |
 | `PORT` | Default 8080. |
 
 The proxy must set `X-Real-IP`, which the limit on connections per address uses, and must not let visitors choose its value.
