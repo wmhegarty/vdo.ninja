@@ -1,0 +1,875 @@
+/*
+	hegarty.tech director room.
+	Every rule is scoped to body.director-room, set by setupDirectorRoom() in lib.js.
+	Loaded after guest-join.css, which provides the Geist font.
+*/
+.director-room {
+	--dr-bg: #09090c;
+	--dr-surface: #111111;
+	--dr-raised: #1a1a1a;
+	--dr-line: #2a2a2a;
+	--dr-control-line: #6a6a6a;
+	--dr-text: #faf8f2;
+	--dr-soft: #d1cfcd;
+	--dr-muted: #aaaaaa;
+	--dr-orange: #e8652b;
+	--dr-orange-light: #ff884d;
+	--dr-font: "Geist", Arial, sans-serif;
+	--dr-panel: 320px;
+	--dr-top: 60px;
+}
+.director-room #main,
+.director-room #directorlayout {
+	background: var(--dr-bg);
+	color: var(--dr-text);
+	font-family: var(--dr-font);
+}
+
+/* Top bar */
+.director-room #header {
+	position: relative;
+	z-index: 21;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	height: var(--dr-top);
+	padding: 0 16px;
+	border-bottom: 1px solid var(--dr-line);
+	background: var(--dr-bg) !important;
+	font-family: var(--dr-font);
+}
+.director-room #header #logoname {
+	display: none;
+}
+#directorBrand,
+#directorTop,
+#directorNotice {
+	display: none;
+}
+.director-room #directorBrand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--dr-text);
+	font-size: 17px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.director-room #directorBrand b {
+	color: var(--dr-orange);
+	font-weight: 600;
+}
+.director-room #head4 {
+	overflow: hidden;
+	color: var(--dr-muted);
+	font-size: 13px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.director-room #head4 #dirroomid {
+	color: var(--dr-text) !important;
+	font-size: 13px !important;
+}
+.director-room #head5 {
+	order: 1;
+	margin: 0;
+	color: var(--dr-muted);
+	font-size: 12px;
+	white-space: nowrap;
+}
+.director-room #directorTop {
+	display: flex;
+	order: 2;
+	gap: 8px;
+	margin-left: auto;
+}
+
+/* Buttons */
+.director-room #directorTop button,
+.director-room #directorlayout button {
+	box-sizing: border-box;
+	min-height: 36px;
+	margin: 0;
+	padding: 6px 12px;
+	border: 1px solid var(--dr-line);
+	border-radius: 8px;
+	background: var(--dr-raised);
+	box-shadow: none;
+	color: var(--dr-text);
+	font: 500 13px/1.25 var(--dr-font);
+	text-transform: none;
+	cursor: pointer;
+}
+.director-room #directorTop button:hover,
+.director-room #directorlayout button:hover {
+	border-color: var(--dr-control-line);
+}
+.director-room #directorlayout button.pressed {
+	border-color: var(--dr-text);
+	background: var(--dr-text) !important;
+	color: var(--dr-bg);
+}
+.director-room #directorlayout button.altpress,
+.director-room #directorlayout button.armed {
+	border-color: var(--dr-orange);
+	background: #3a1c0f !important;
+	color: var(--dr-text);
+}
+.director-room #directorTop #directorInvite,
+.director-room #directorlayout .joinApproveBtn {
+	border-color: var(--dr-orange);
+	background: var(--dr-orange);
+	color: #180a03;
+	font-weight: 600;
+}
+.director-room #directorTop button:focus-visible,
+.director-room #directorlayout button:focus-visible,
+.director-room #directorlayout summary:focus-visible,
+.director-room #directorlayout input:focus-visible {
+	outline: 2px solid var(--dr-orange-light);
+	outline-offset: 2px;
+}
+
+/* Stage */
+.director-room #directorlayout {
+	box-sizing: border-box;
+	height: calc(100% - var(--dr-top)) !important;
+	padding: 16px 16px 96px;
+}
+.director-room.director-panel-open #directorlayout {
+	padding-right: calc(var(--dr-panel) + 16px);
+}
+.director-room #guestFeeds {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	background: transparent !important;
+	/* A filter here would keep the side panel inside the list of guests. */
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+.director-room #guestFeeds::before,
+.director-room #guestFeeds::after {
+	grid-column: 1 / -1;
+	color: var(--dr-text);
+	font-size: 15px;
+	font-weight: 600;
+}
+.director-room #guestFeeds::before {
+	content: attr(data-show);
+	order: 0;
+}
+.director-room #guestFeeds::after {
+	content: attr(data-backstage);
+	order: 2;
+	margin-top: 10px;
+}
+.director-room #deleteme {
+	display: none;
+}
+.director-room #guestFeeds > .vidcon {
+	position: relative;
+	order: 3;
+	display: block;
+	width: auto !important;
+	min-width: 0 !important;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--dr-line);
+	border-radius: 12px;
+	background: var(--dr-surface) !important;
+	color: var(--dr-text);
+	cursor: pointer;
+}
+.director-room #guestFeeds > .vidcon.director-on-show {
+	order: 1;
+}
+.director-room #guestFeeds > .vidcon.director-selected {
+	border-color: var(--dr-text);
+}
+.director-room #guestFeeds [id^="videoContainer_"] {
+	position: relative !important;
+	height: 0;
+	min-height: 0 !important;
+	padding-top: 56.25%;
+	overflow: hidden;
+	background: var(--dr-raised);
+}
+.director-room #guestFeeds [id^="videoContainer_"] > video,
+.director-room #guestFeeds [id^="videoContainer_"] > canvas,
+.director-room #guestFeeds [id^="videoContainer_"] > iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	min-height: 0;
+	max-height: none;
+	margin: 0;
+	border-radius: 0;
+	object-fit: contain;
+}
+.director-room #guestFeeds [id^="videoContainer_"]::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 3;
+	border: 3px solid transparent;
+	pointer-events: none;
+	transition: border-color 0.15s;
+}
+.director-room #guestFeeds .director-talking [id^="videoContainer_"]::after {
+	border-color: var(--dr-orange-light);
+}
+/* The level bar below the video replaces this one. */
+.director-room #guestFeeds [id^="voiceMeter_"] {
+	display: none !important;
+}
+.director-level {
+	height: 4px;
+	background: var(--dr-raised);
+}
+.director-level i {
+	display: block;
+	width: 0;
+	height: 4px;
+	background: #f59e3f;
+	transition: width 0.15s;
+}
+.director-room #guestFeeds .director-name {
+	display: block;
+	width: 100%;
+	min-height: 0;
+	padding: 10px 10px 0;
+	overflow: hidden;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: 14px;
+	font-weight: 600;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.director-actions {
+	display: flex;
+	gap: 8px;
+	padding: 10px;
+}
+.director-actions button {
+	flex: 1;
+}
+.director-room #guestFeeds > .vidcon:not(.director-on-show) .director-actions .director-show:not(.armed) {
+	border-color: var(--dr-text);
+	background: var(--dr-text);
+	color: var(--dr-bg);
+}
+.director-room #guestFeeds .director-actions .director-muted {
+	border-color: #7c2d28;
+	background: #3a1513;
+	color: #ffb4ae;
+}
+.director-room #guestFeeds .customScene,
+.director-room #guestFeeds .customGroup {
+	padding: 0 10px 8px;
+}
+
+/* Side panel: the selected card's own controls, placed at the side of the window. */
+.director-room #guestFeeds .controlCenterBox {
+	display: none;
+}
+.director-room #guestFeeds .director-selected > .controlCenterBox {
+	position: fixed;
+	top: var(--dr-top);
+	right: 0;
+	bottom: 0;
+	z-index: 20;
+	display: block;
+	box-sizing: border-box;
+	width: var(--dr-panel);
+	padding: 16px 16px 40px;
+	overflow-y: auto;
+	border-left: 1px solid var(--dr-line);
+	background: var(--dr-surface);
+	cursor: default;
+}
+.director-room .director-close {
+	display: none;
+}
+.director-room .director-identity .streamID {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	float: none;
+	margin: 0 0 14px;
+	padding: 0;
+	color: var(--dr-muted);
+	font-size: 12px;
+	text-align: left;
+}
+.director-room .director-identity .streamID > span[id^="label_"] {
+	position: static !important;
+	order: -1;
+	float: none !important;
+	width: 100%;
+	max-width: none;
+	margin: 0 !important;
+	overflow: hidden;
+	color: var(--dr-text);
+	font-size: 18px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+.director-room .director-identity .streamID > span[id^="label_"]::after {
+	content: "\270E";
+	margin-left: 8px;
+	color: var(--dr-muted);
+	font-size: 14px;
+	font-weight: 400;
+}
+.director-room .director-identity .la-window-minimize,
+.director-room .director-identity .shift,
+.director-room #directorlayout .hideDropMenu,
+.director-room #directorlayout .row:empty {
+	display: none;
+}
+.director-room .controlsGrid {
+	display: block;
+}
+.director-section {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.director-more .row.two {
+	display: block;
+}
+.director-more .row.two > button {
+	width: 100%;
+	max-width: none;
+	margin-bottom: 8px !important;
+}
+.director-more .row.two > h4 {
+	max-width: none;
+	margin-bottom: 8px;
+}
+/* Put on show, on the card, does this. */
+.director-more [data-action-type="addToScene"][data-scene="1"],
+.director-more .flexBreak {
+	display: none !important;
+}
+.director-section {
+	margin-bottom: 18px;
+}
+.director-section h4,
+.director-section .tooltip,
+.director-section .director-message-box,
+.director-section .advancedAudioSettings,
+.director-section .advancedVideoSettings,
+.director-section [data-action-type="solo-chat"],
+.director-section [data-action-type="advanced-audio-settings"],
+.director-section [data-action-type="advanced-camera-settings"],
+.director-section [data-action-type="mute-scene"] {
+	grid-column: 1 / -1;
+}
+.director-section > .hidden {
+	display: none !important;
+}
+/* Message box, and the sound and camera settings */
+.director-room .director-message-box {
+	padding: 0;
+	background: transparent;
+}
+.director-room .director-message-box [data-action-type="messaging-box-toggle"] i {
+	color: var(--dr-text);
+}
+.director-room .director-section textarea,
+.director-room .director-section select,
+.director-room .director-section input:not([type="range"]):not([type="checkbox"]) {
+	border: 1px solid var(--dr-control-line);
+	border-radius: 6px;
+	background-color: var(--dr-bg);
+	color: var(--dr-text);
+}
+.director-room .advancedAudioSettings,
+.director-room .advancedVideoSettings,
+.director-room .advancedAudioSettings label,
+.director-room .advancedVideoSettings label,
+.director-room .advancedAudioSettings .settingsLabel,
+.director-room .advancedVideoSettings .settingsLabel {
+	overflow-wrap: anywhere;
+	color: var(--dr-soft);
+}
+.director-section h4,
+.director-more h4 {
+	margin: 0;
+	color: var(--dr-muted);
+	font-size: 13px;
+	font-weight: 500;
+}
+.director-section .tooltip {
+	position: relative;
+	display: block;
+}
+.director-section .tooltip .tooltiptext {
+	right: 0;
+	left: auto !important;
+}
+.director-section .tooltip input[type="range"] {
+	width: 100%;
+}
+.director-room #directorlayout input[type="range"]::-webkit-slider-thumb {
+	border-color: var(--dr-orange);
+	background: var(--dr-orange);
+}
+.director-room #directorlayout input[type="range"]::-moz-range-thumb {
+	border-color: var(--dr-orange);
+	background: var(--dr-orange);
+}
+.director-room #directorlayout .controlsGrid button {
+	min-width: 0;
+	gap: 6px;
+}
+.director-room #directorlayout .controlsGrid button span {
+	display: inline-block;
+	color: inherit;
+}
+.director-room #directorlayout .controlsGrid button span::first-letter {
+	text-transform: uppercase;
+}
+.director-room #directorlayout .controlsGrid button i {
+	color: inherit;
+	font-size: 16px;
+}
+.director-more {
+	margin-bottom: 18px;
+	padding-top: 12px;
+	border-top: 1px solid var(--dr-line);
+}
+.director-more summary {
+	color: var(--dr-soft);
+	font-size: 13px;
+	cursor: pointer;
+}
+.director-more > .row,
+.director-more .group {
+	margin-top: 10px;
+}
+.director-room #directorlayout .director-more .row.six button,
+.director-room #directorlayout .director-more .row.eight button,
+.director-room #directorlayout .director-more .row .btn-HL-green {
+	padding: 6px 2px;
+}
+.director-room #directorlayout .controlsGrid > [data-action-type="hangup"] {
+	width: 100%;
+	margin-bottom: 12px;
+	border-color: #7c2d28;
+	background: #3a1513;
+	color: #ffb4ae;
+}
+.director-room #directorlayout .soloButton {
+	margin: 0 0 10px;
+	padding: 0;
+	background: transparent;
+}
+.director-room #directorlayout .soloButton a {
+	display: block;
+	overflow: hidden;
+	margin-bottom: 6px;
+	padding: 8px 10px;
+	border: 1px solid var(--dr-line);
+	border-radius: 8px;
+	background: var(--dr-bg);
+	color: var(--dr-soft);
+	font: 400 12px/1.3 var(--dr-font);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.director-room #directorlayout .soloButton button {
+	display: flex;
+	float: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+}
+
+/* Join requests and the show link notice */
+.director-room #joinRequestPanel {
+	position: static;
+	width: auto;
+	margin-bottom: 16px;
+	border: 1px solid var(--dr-orange);
+	border-radius: 10px;
+	background: #1c100a;
+	box-shadow: none;
+}
+.director-room .joinRequestHeader,
+.director-room .joinRequestText + span {
+	display: none;
+}
+.director-room #joinRequestList {
+	padding: 4px;
+}
+.director-room .joinRequestItem {
+	margin: 0;
+	background: transparent;
+}
+.director-room .joinRequestMeta span {
+	color: var(--dr-muted);
+	font-size: 13px;
+}
+.director-room .joinRequestMeta .joinRequestText {
+	margin-right: 8px;
+	color: inherit;
+	font-size: inherit;
+}
+.director-room .joinRequestMeta {
+	display: block;
+	font-size: 14px;
+}
+.director-room .joinRequestEmpty {
+	color: var(--dr-soft);
+}
+.director-room #directorNotice {
+	display: block;
+	margin-bottom: 16px;
+	padding: 12px 14px;
+	border: 1px solid var(--dr-line);
+	border-left: 3px solid #f59e3f;
+	border-radius: 8px;
+	background: var(--dr-surface);
+	font-size: 14px;
+	line-height: 1.45;
+}
+.director-room #directorNotice.hidden {
+	display: none;
+}
+
+/* Invite and show links */
+.director-room .directorContainer.half {
+	display: none !important;
+}
+.director-room .directorContainer.half.director-open {
+	position: fixed;
+	top: calc(var(--dr-top) + 8px);
+	right: 16px;
+	z-index: 996; /* above the director's own controls */
+	display: block !important;
+	box-sizing: border-box;
+	width: min(480px, calc(100vw - 32px));
+	max-width: none;
+	margin: 0;
+	padding: 16px;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 12px;
+	background: var(--dr-surface);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+	filter: none !important;
+}
+.director-room .directorBlock {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	background: transparent !important;
+}
+.director-room .half .directorBlock h2 {
+	text-transform: none;
+	margin: 0 0 4px !important;
+	color: var(--dr-text) !important;
+	font-size: 16px;
+	font-weight: 600;
+}
+.director-room .half .directorBlock h2 i {
+	display: none;
+}
+.director-room .half .directorBlock > span {
+	margin: 0 !important;
+	color: var(--dr-muted);
+	font-size: 13px;
+}
+.director-room .half .grabLinks {
+	margin: 10px 0 12px;
+	padding: 10px;
+	border: 1px solid var(--dr-line);
+	border-radius: 8px;
+	background: var(--dr-bg) !important;
+	color: var(--dr-soft) !important;
+	font-size: 13px;
+	font-weight: 400;
+}
+.director-room .half .director-link-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.director-room .half .director-link-option {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	margin: 0;
+	padding: 0;
+	font-size: 13px;
+	white-space: nowrap;
+}
+.director-room .half .director-link-option .switch {
+	bottom: 0;
+	flex-shrink: 0;
+	margin: 0 10px 0 0;
+}
+.director-room .half .director-link-option > span {
+	top: 0;
+	line-height: 1.3;
+}
+.director-room .half .director-link-actions button {
+	float: none;
+	font-size: 13px !important;
+}
+.director-room #customizeLinks {
+	position: fixed;
+	top: calc(var(--dr-top) + 236px);
+	right: 16px;
+	bottom: 16px;
+	z-index: 996; /* above the director's own controls */
+	box-sizing: border-box;
+	width: min(1000px, calc(100vw - 32px));
+	max-width: none;
+	margin: 0;
+	padding: 16px;
+	overflow: auto;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 12px;
+	background: var(--dr-surface);
+	filter: none !important;
+}
+.director-room #customizeLinks .director-customizer-scroll {
+	max-height: none;
+}
+.director-room #roomHeader {
+	margin-top: 28px;
+	background: transparent;
+}
+.director-room #roomHeader .hideLinksClass {
+	padding: 0;
+	background: transparent;
+	font-size: 13px;
+}
+.director-room #directorLinksButton {
+	display: none;
+}
+.director-room #help_directors_room {
+	float: none !important;
+	color: var(--dr-muted) !important;
+	cursor: pointer;
+}
+
+/* The director's own controls */
+.director-room.director-panel-open #controlButtons {
+	width: calc(100% - var(--dr-panel));
+}
+.director-room #subControlButtons {
+	border: 1px solid var(--dr-line);
+	background: var(--dr-surface);
+	font-family: var(--dr-font);
+}
+.director-room #subControlButtons > div[data-label] {
+	flex-direction: column;
+	gap: 3px;
+	width: auto;
+	min-width: 62px;
+	height: auto;
+	padding: 7px 6px 6px;
+	background: transparent;
+	box-shadow: none;
+}
+.director-room #subControlButtons > div[data-label]:hover {
+	background: var(--dr-raised);
+}
+.director-room #subControlButtons > div[data-label]::after {
+	content: attr(data-label);
+	color: var(--dr-soft);
+	font-size: 11px;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+.director-room #subControlButtons > div[data-label].red {
+	background: #3a1513 !important;
+}
+.director-room #subControlButtons > div[data-label-off].red::after {
+	content: attr(data-label-off);
+}
+.director-room #subControlButtons > div[data-label].green {
+	background: #1d3a22;
+}
+.director-room #subControlButtons #queuebutton {
+	position: relative;
+}
+.director-room #queuebutton .queueNotification {
+	position: absolute;
+	top: 2px;
+	right: 6px;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	font-size: 12px;
+	line-height: 20px;
+	text-align: center;
+}
+.director-room #press2talk {
+	padding: 0 14px !important;
+	border: 0;
+	border-radius: 8px;
+	background: var(--dr-orange);
+	color: #180a03;
+	font: 600 13px/1.25 var(--dr-font);
+}
+
+/* My devices opens over the selected guest's controls, instead of behind them. */
+.director-room #popupSelector {
+	top: var(--dr-top);
+	bottom: 0;
+	z-index: 22;
+	box-sizing: border-box;
+	height: auto;
+	padding-bottom: 110px;
+	border-left: 1px solid var(--dr-line);
+	background: var(--dr-surface) !important;
+	font-family: var(--dr-font);
+}
+/* Pinned room settings take the same place, so the page does not need to shrink. */
+.director-room.makeSmallerDirectorRoom {
+	min-width: 0;
+	max-width: none;
+}
+.director-room #roomSettings.pinToSide {
+	top: var(--dr-top);
+	bottom: 0;
+	left: auto;
+	box-sizing: border-box;
+	width: var(--dr-panel);
+	min-width: 0;
+	max-width: none;
+	height: auto;
+	border-width: 0 0 0 1px;
+	border-radius: 0;
+}
+.director-room #activeShares {
+	position: fixed;
+	bottom: 92px;
+	left: 6px;
+	z-index: 22;
+	max-width: calc(100vw - 12px);
+}
+.director-room #activeShares > .file-manager:not(.minimized) {
+	max-height: calc(100vh - var(--dr-top) - 130px);
+}
+
+/* Dialogs. main.css sets these colours with !important or inline. */
+.director-room #alertModal,
+.director-room .promptModal,
+.director-room #promptModal,
+.director-room .customModelPopup {
+	border: 1px solid var(--dr-control-line);
+	background: var(--dr-surface) !important;
+	color: var(--dr-text) !important;
+	font-family: var(--dr-font);
+}
+.director-room #alertModal .alertModalInner,
+.director-room .promptModalInner {
+	background: transparent !important;
+	color: var(--dr-text);
+}
+.director-room .promptModal label,
+.director-room .promptModal .promptModalLabel,
+.director-room .customModelPopup label,
+.director-room .customModelPopup h3 {
+	color: var(--dr-text) !important;
+}
+.director-room #alertModal a {
+	color: var(--dr-orange-light) !important;
+}
+.director-room #alertModal .modalClose,
+.director-room .promptModal .modalClose,
+.director-room .customModelPopup .modalClose {
+	color: var(--dr-soft);
+}
+.director-room .promptModal button,
+.director-room #roomSettings button {
+	min-height: 34px;
+	border: 1px solid var(--dr-control-line) !important;
+	border-radius: 8px;
+	background: var(--dr-raised) !important;
+	color: var(--dr-text) !important;
+	font: 500 13px/1.25 var(--dr-font);
+}
+.director-room .promptModal input:not([type="checkbox"]),
+.director-room #roomSettings input:not([type="checkbox"]):not([type="range"]) {
+	border: 1px solid var(--dr-control-line);
+	background-color: var(--dr-bg);
+	color: var(--dr-text);
+}
+
+@media only screen and (max-width: 900px) {
+	.director-room {
+		--dr-panel: 100vw;
+	}
+	.director-room #head5 {
+		display: none !important;
+	}
+	.director-room.director-panel-open #directorlayout {
+		padding-right: 16px;
+	}
+	.director-room.director-panel-open #controlButtons {
+		display: none;
+	}
+	.director-room #guestFeeds {
+		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+		gap: 10px;
+	}
+	.director-room #guestFeeds .director-selected > .controlCenterBox {
+		border-left: 0;
+	}
+	.director-room .director-close {
+		display: block;
+		float: right;
+	}
+}
+@media only screen and (max-width: 620px) {
+	.director-room {
+		--dr-top: 104px;
+	}
+	.director-room #header {
+		flex-wrap: wrap;
+		align-content: center;
+		gap: 8px 12px;
+	}
+	.director-room #directorTop {
+		width: 100%;
+	}
+	.director-room #directorTop button {
+		flex: 1;
+	}
+	.director-room #head4 {
+		flex: 1;
+		min-width: 0;
+	}
+	.director-actions {
+		flex-direction: column;
+	}
+	.director-room #subControlButtons > div[data-label] {
+		min-width: 52px;
+	}
+}

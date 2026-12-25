@@ -182,6 +182,46 @@ var miscTranslations = {
 	"transfer-guest-to-url": "Transfer guests to new website URL.\n\nGuests will be prompted to accept unless they are using &consent",
 	"change-url": "change URL",
 	"mute-in-scene": "mute in scene",
+	"director-show-link": "Show link for OBS",
+	"director-invite": "Invite guests",
+	"director-auto-add-notice": "Heads up: a connected show link adds every guest automatically, so viewers can see people who are backstage. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
+	"director-go-live": "Turn on my mic and camera",
+	"director-more-tools": "More tools",
+	"director-preview-quality": "Picture quality in this window: off, low or high",
+	"director-sound": "Sound",
+	"director-picture": "Picture",
+	"director-show-and-record": "Show, record and move",
+	"director-close": "Close",
+	"director-unnamed-guest": "Guest",
+	"director-mute": "Mute",
+	"director-unmute": "Unmute",
+	"director-put-on": "Put on show",
+	"director-take-off": "Take off",
+	"director-on-show": "On the show",
+	"director-on-show-empty": "On the show: nobody yet",
+	"director-backstage": "Backstage: in the call, but not on the show",
+	"director-backstage-empty": "Backstage: nobody",
+	"director-no-guests": "No guests have joined yet. Choose \u201cInvite guests\u201d to get a link to send them.",
+	"director-waiting": "is waiting to join",
+	"director-someone": "A guest",
+	"director-let-in": "Let in",
+	"director-not-now": "Not now",
+	"director-bar-chat": "Chat",
+	"director-bar-speaker": "Speaker",
+	"director-bar-speaker-off": "Speaker off",
+	"director-bar-mic": "My mic",
+	"director-bar-mic-off": "Mic off",
+	"director-bar-camera-off": "Camera off",
+	"director-bar-camera": "My camera",
+	"director-bar-screen": "Share screen",
+	"director-bar-website": "Website",
+	"director-bar-room": "Room",
+	"director-bar-devices": "My devices",
+	"director-bar-show-mute": "Mute me on show",
+	"director-bar-file": "Send file",
+	"director-bar-record": "Record",
+	"director-bar-requests": "Requests",
+	"director-bar-stop": "Turn off",
 	"unmute-guest": "unmute guest",
 	"unmute": "unmute",
 	"undeafen": "undeafen",
@@ -6055,11 +6095,22 @@ function updateJoinRequestPanel(adding = false) {
 							stamp = "";
 						}
 					}
+					var waiting = "";
+					var approve = "Approve";
+					var deny = "Deny";
+					if (session.directorRoom) {
+						waiting = ' <span class="joinRequestText">' + getTranslation("director-waiting") + '</span>';
+						approve = getTranslation("director-let-in");
+						deny = getTranslation("director-not-now");
+						if (label === "Guest " + request.UUID.substring(0, 8)) {
+							label = getTranslation("director-someone"); // names only arrive once a guest is let in
+						}
+					}
 					return '<div class="joinRequestItem">' +
-						'<div class="joinRequestMeta"><strong>' + escapeJoinRequestText(label) + '</strong><span>' + escapeJoinRequestText(request.UUID) + '</span>' + (stamp ? '<span>' + escapeJoinRequestText(stamp) + '</span>' : "") + '</div>' +
+						'<div class="joinRequestMeta"><strong>' + escapeJoinRequestText(label) + '</strong>' + waiting + '<span>' + escapeJoinRequestText(request.UUID) + '</span>' + (stamp ? '<span>' + escapeJoinRequestText(stamp) + '</span>' : "") + '</div>' +
 						'<div class="joinRequestActions">' +
-						'<button class="joinApproveBtn" onclick="approveJoinRequest(\'' + request.UUID + '\')">Approve</button>' +
-						'<button class="joinDenyBtn" onclick="denyJoinRequest(\'' + request.UUID + '\')">Deny</button>' +
+						'<button class="joinApproveBtn" onclick="approveJoinRequest(\'' + request.UUID + '\')">' + approve + '</button>' +
+						'<button class="joinDenyBtn" onclick="denyJoinRequest(\'' + request.UUID + '\')">' + deny + '</button>' +
 						'</div>' +
 						'</div>';
 				})
@@ -6071,6 +6122,8 @@ function updateJoinRequestPanel(adding = false) {
 
 	if (!session.queue && !pendingCount && panel) {
 		panel.classList.add("hidden");
+	} else if (adding && session.directorRoom && panel) {
+		panel.classList.remove("hidden"); // someone is waiting, so show it without a click
 	}
 
 	var queueButton = document.getElementById("queuebutton");
@@ -21650,6 +21703,7 @@ function updateFileShare() {
 	const previousList = activeSharesDiv.querySelector(".file-list");
 	const scrollTop = previousList && previousList.scrollTop;
 	activeSharesDiv.innerHTML = '';
+	if (session.directorRoom && !(session.hostedFiles && session.hostedFiles.length)) return; // an empty list would only cover the guests
 
 	const container = document.createElement('div');
 	container.className = `file-manager${isFileManagerMinimized ? ' minimized' : ''}`;
@@ -25583,12 +25637,12 @@ function remoteMuteVideo(ele, event = false, skipSend = false) {
 			ele.value = 0;
 			ele.classList.remove("pressed");
 			ele.ariaPressed = "false";
-			ele.innerHTML = '<i class="las la-video-slash"></i> <span data-translate="mute-video-guest" >Video off</span>';
+			ele.innerHTML = '<i class="las la-video-slash"></i> <span data-translate="mute-video-guest" >Camera off</span>';
 		} else {
 			ele.value = 1;
 			ele.classList.add("pressed");
 			ele.ariaPressed = "true";
-			ele.innerHTML = '<i class="las la-video-slash"></i> <span data-translate="unmute-video-guest" >Video on</span>';
+			ele.innerHTML = '<i class="las la-video-slash"></i> <span data-translate="unmute-video-guest" >Camera on</span>';
 		}
 		miniTranslate(ele);
 		ele.classList.remove("armed");
@@ -25628,7 +25682,7 @@ function updateDirectorVideoMute(UUID) {
 		ele[0].value = 1;
 		ele[0].classList.add("pressed");
 		ele[0].ariaPressed = "true";
-		ele[0].innerHTML = '<i class="las la-video-slash"></i> <span data-translate="unmute-video-guest" >Video on</span>';
+		ele[0].innerHTML = '<i class="las la-video-slash"></i> <span data-translate="unmute-video-guest" >Camera on</span>';
 		miniTranslate(ele[0]);
 	}
 	return true;
@@ -25988,7 +26042,7 @@ function loadDirectorSettings() {
 
 	directorSettingsRestoring++;
 	try {
-		if (settings.customizeLinks && !session.cleanDirector && !session.cleanOutput) {
+		if (settings.customizeLinks && !session.directorRoom && !session.cleanDirector && !session.cleanOutput) {
 			try {
 				hideDirectorinvites(getById("directorLinksButton"), false);
 			} catch (e) {
@@ -32016,6 +32070,11 @@ async function createRoomCallback(passAdd, passAdd2) {
 		toggleSpeakerMute(true); // okay since only run on start
 	}
 
+	// In the director room, guests wait backstage until they are put on the show, which is scene 1. Scene 0 adds everyone itself.
+	session.directorRoom = session.cleanDirector == false && session.cleanOutput == false && !document.body.classList.contains("whitetheme");
+	var defaultScene = session.directorRoom ? "1" : "0";
+	getById("directorLinks2").querySelector('[data-param="&scene"]').checked = !session.directorRoom;
+
 	var token = "";
 	if (session.token) {
 		token += "&token=" + session.token;
@@ -32037,9 +32096,9 @@ async function createRoomCallback(passAdd, passAdd2) {
 					if (session.universalViewToken) {
 						// Update scene link with universal token
 						var sceneAuthParams = "&universaltoken=" + session.universalViewToken;
-						getById("director_block_3").dataset.raw = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
-						getById("director_block_3").href = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
-						getById("director_block_3").innerText = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+						getById("director_block_3").dataset.raw = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+						getById("director_block_3").href = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+						getById("director_block_3").innerText = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
 
 					// Update all solo links
 					updateAllSoloLinks();
@@ -32062,9 +32121,9 @@ async function createRoomCallback(passAdd, passAdd2) {
 		sceneAuthParams = "&auth=1";
 	}
 
-	getById("director_block_3").dataset.raw = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
-	getById("director_block_3").href = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
-	getById("director_block_3").innerText = "https://" + location.host + location.pathname + "?scene=0&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+	getById("director_block_3").dataset.raw = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+	getById("director_block_3").href = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
+	getById("director_block_3").innerText = "https://" + location.host + location.pathname + "?scene=" + defaultScene + "&room=" + session.roomid + codecGroupFlag + passAdd2 + sceneWss + token + sceneAuthParams + roomKeyParam;
 
 	if (session.cleanDirector == false && session.cleanOutput == false) {
 		getById("roomHeader").style.display = "";
@@ -32142,6 +32201,10 @@ async function createRoomCallback(passAdd, passAdd2) {
 	}
 
 	getById("avatarDiv3").classList.remove("hidden"); // lets the director see the avatar option
+
+	if (session.directorRoom) {
+		setupDirectorRoom();
+	}
 
 	clearInterval(session.updateLocalStatsInterval);
 	session.updateLocalStatsInterval = setInterval(function () {
@@ -32804,7 +32867,7 @@ async function createDirectorOnlyBox() {
 			"'/>" +
 			sanitizeChat(soloLink) +
 			"</a>\
-				<button class='pull-right controlsGrid' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>copy solo view link</span></button>\
+				<button class='pull-right controlsGrid' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>Copy link to only this guest</span></button>\
 			</div>\
 			<div id='groups'></div>";
 		if (session.directorUUID) {
@@ -33023,7 +33086,7 @@ async function createDirectorScreenshareOnlyBox() {
 			"'/>" +
 			sanitizeChat(soloLink) +
 			"</a>\
-				<button class='pull-right controlsGrid' style='width:100%' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>copy solo view link</span></button>\
+				<button class='pull-right controlsGrid' style='width:100%' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>Copy link to only this guest</span></button>\
 			</div>\
 			<div id='groups'></div>";
 		if (session.directorUUID) {
@@ -33986,7 +34049,7 @@ function createControlBox(UUID, soloLink, streamID, slot_init = false) {
 			"'/>" +
 			sanitizeChat(soloLink) +
 			"</a>\
-				<button class='pull-right controlsGrid' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>copy solo view link</span></button>\
+				<button class='pull-right controlsGrid' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>Copy link to only this guest</span></button>\
 			</div>";
 	}
 
@@ -34377,7 +34440,7 @@ function createControlBoxScreenshare(UUID, soloLink, streamID) {
 			"'/>" +
 			sanitizeChat(soloLink) +
 			"</a>\
-			<button class='pull-right' style='width:100%;' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>copy solo view link</span></button>\
+			<button class='pull-right' style='width:100%;' onclick='copyFunction(this.previousElementSibling,event)'><i class='las la-copy'></i><span data-translate='copy-solo-view-link'>Copy link to only this guest</span></button>\
 			</div>";
 	}
 
@@ -58468,18 +58531,24 @@ function getGuestLevel(peer) {
 	return level;
 }
 
+function updateGuestTalking(peer, now) {
+	var level = getGuestLevel(peer);
+	if (level > 0.02) {
+		peer.guestTalkingSince = peer.guestTalkingSince || now;
+		peer.guestHeardAt = now;
+	} else if (peer.guestTalkingSince && now - peer.guestHeardAt > 800) {
+		peer.guestTalkingSince = false;
+	}
+	return level;
+}
+
 function updateGuestSpeakers() {
 	var now = Date.now();
 	var next = false;
 	var currentTalking = false;
 	for (var UUID in session.rpcs) {
 		var peer = session.rpcs[UUID];
-		if (getGuestLevel(peer) > 0.02) {
-			peer.guestTalkingSince = peer.guestTalkingSince || now;
-			peer.guestHeardAt = now;
-		} else if (peer.guestTalkingSince && now - peer.guestHeardAt > 800) {
-			peer.guestTalkingSince = false;
-		}
+		updateGuestTalking(peer, now);
 		[peer.videoElement, peer.canvas, peer.imageElement].forEach(function (ele) {
 			if (ele && ele.container) {
 				ele.container.classList.toggle("guest-speaking", !!peer.guestTalkingSince);
@@ -58500,6 +58569,302 @@ function updateGuestSpeakers() {
 			updateMixer();
 		}
 	}
+}
+
+// Director room: guests on a stage, with the selected guest's controls in a side panel.
+// Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
+
+function setupDirectorRoom() {
+	document.body.classList.add("director-room", "darktheme"); // the room is always dark, so its menus and chat need to match
+	session.sceneRestore = true; // puts guests back on the show if they, or this page, drop out and return
+	arrangeDirectorControls();
+
+	getById("header").appendChild(getById("directorTop"));
+	getById("header").insertBefore(getById("directorBrand"), getById("header").firstChild);
+	getById("directorShowLink").innerText = getTranslation("director-show-link");
+	getById("directorInvite").innerText = getTranslation("director-invite");
+	getById("directorNotice").innerText = getTranslation("director-auto-add-notice");
+	getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
+	var layout = getById("directorlayout");
+	layout.insertBefore(getById("directorNotice"), getById("guestFeeds"));
+	layout.insertBefore(getById("joinRequestPanel"), getById("guestFeeds"));
+	layout.appendChild(getById("roomHeader")); // the help link sits below the guests
+
+	var labels = {
+		chatbutton: "director-bar-chat",
+		mutespeakerbutton: "director-bar-speaker",
+		mutebutton: "director-bar-mic",
+		mutevideobutton: "director-bar-camera",
+		screensharebutton: "director-bar-screen",
+		screenshare2button: "director-bar-screen",
+		screenshare3button: "director-bar-screen",
+		websitesharebutton: "director-bar-website",
+		websitesharebutton2: "director-bar-website",
+		roomsettingsbutton: "director-bar-room",
+		settingsbutton: "director-bar-devices",
+		scenemutebutton: "director-bar-show-mute",
+		sharefilebutton: "director-bar-file",
+		recordLocalbutton: "director-bar-record",
+		queuebutton: "director-bar-requests",
+		hangupbutton2: "director-bar-stop"
+	};
+	for (var id in labels) {
+		if (document.getElementById(id)) {
+			getById(id).dataset.label = getTranslation(labels[id]);
+		}
+	}
+	getById("mutespeakerbutton").dataset.labelOff = getTranslation("director-bar-speaker-off");
+	getById("mutebutton").dataset.labelOff = getTranslation("director-bar-mic-off");
+	getById("mutevideobutton").dataset.labelOff = getTranslation("director-bar-camera-off");
+
+	// Cards are added and removed in several places, so watch the list instead of changing each of them.
+	new MutationObserver(updateDirectorCards).observe(getById("guestFeeds"), { childList: true });
+	document.addEventListener("keydown", function (event) {
+		if (event.key === "Escape") {
+			toggleDirectorLinks(false);
+		}
+	});
+	layout.addEventListener("click", function (event) {
+		if (!event.target.closest(".directorContainer")) {
+			toggleDirectorLinks(false);
+		}
+	});
+	updateDirectorCards();
+	setInterval(updateDirectorSpeakers, 200); // runs until the page closes
+}
+
+function arrangeDirectorControls() {
+	// Groups the controls in the template that every guest card is copied from. Anything not listed goes under More tools.
+	var grid = getById("controls_blank").querySelector(".controlsGrid");
+	var more = document.createElement("details");
+	more.className = "director-more";
+	more.innerHTML = "<summary></summary>";
+	more.firstChild.innerText = getTranslation("director-more-tools");
+	while (grid.firstChild) {
+		more.appendChild(grid.firstChild);
+	}
+	var quality = document.createElement("h4");
+	quality.innerText = getTranslation("director-preview-quality");
+	var qualityButtons = more.querySelector('[data-action-type="change-quality1"]').parentNode;
+	qualityButtons.parentNode.insertBefore(quality, qualityButtons);
+	more.querySelectorAll(".group.hidden").forEach(function (group) {
+		group.classList.remove("hidden");
+	});
+	var find = function (action) {
+		return more.querySelector('[data-action-type="' + action + '"]');
+	};
+	var addSection = function (title, actions, settings) {
+		var section = document.createElement("div");
+		section.className = "director-section";
+		if (title) {
+			var heading = document.createElement("h4");
+			heading.innerText = getTranslation(title);
+			section.appendChild(heading);
+		}
+		actions.forEach(function (action) {
+			var ele = find(action);
+			if (action === "volume") {
+				ele = ele.closest(".tooltip"); // includes the number shown while dragging
+			}
+			section.appendChild(ele);
+		});
+		if (settings) {
+			section.appendChild(more.querySelector(settings));
+		}
+		grid.appendChild(section);
+	};
+	addSection("", ["solo-chat", "direct-chat", "solo-video", "messaging-box"]);
+	addSection("director-sound", ["volume", "mute-guest", "refresh-mic", "advanced-audio-settings"], ".advancedAudioSettings");
+	addSection("director-picture", ["mute-video-guest", "rotate-guest", "advanced-camera-settings"], ".advancedVideoSettings");
+	addSection("director-show-and-record", ["mute-scene", "recorder-local", "forward"]);
+	var hangup = find("hangup");
+	grid.appendChild(more);
+	grid.appendChild(hangup);
+}
+
+function toggleDirectorLinks(name) {
+	["directorLinks1", "directorLinks2"].forEach(function (id) {
+		var open = id === name && !getById(id).classList.contains("director-open");
+		getById(id).classList.toggle("director-open", open);
+		getById(id === "directorLinks1" ? "directorInvite" : "directorShowLink").setAttribute("aria-expanded", open);
+	});
+	getById("customizeLinks").style.display = "none";
+	getById("customizeLinks1").style.display = "none";
+	getById("customizeLinks3").style.display = "none";
+}
+
+function setupDirectorCard(card) {
+	card.directorCard = {
+		mute: card.querySelector('[data-action-type="mute-guest"]'),
+		show: card.querySelector('[data-action-type="addToScene"][data-scene="1"]'),
+		label: card.querySelector(".streamID [id^='label_']")
+	};
+	var parts = card.directorCard;
+	var controls = card.querySelector(".controlCenterBox");
+
+	// The name, stream ID and position belong with the rest of this guest's controls.
+	var identity = document.createElement("div");
+	identity.className = "director-identity";
+	identity.appendChild(card.querySelector(".streamID"));
+	identity.appendChild(card.querySelector(".shift"));
+	controls.insertBefore(identity, controls.firstChild);
+	var close = document.createElement("button");
+	close.type = "button";
+	close.className = "director-close";
+	close.innerText = getTranslation("director-close");
+	close.onclick = function () {
+		selectDirectorCard(null);
+	};
+	controls.insertBefore(close, controls.firstChild);
+
+	parts.level = document.createElement("div");
+	parts.level.className = "director-level";
+	parts.level.appendChild(document.createElement("i"));
+	card.insertBefore(parts.level, controls);
+
+	parts.name = document.createElement("button");
+	parts.name.type = "button";
+	parts.name.className = "director-name";
+	card.insertBefore(parts.name, controls);
+
+	// These two press the real buttons, which keep their own state, messages and shortcuts.
+	var actions = document.createElement("div");
+	actions.className = "director-actions";
+	["mute", "show"].forEach(function (name) {
+		if (!parts[name]) {
+			return;
+		}
+		var button = document.createElement("button");
+		button.type = "button";
+		button.onclick = function (event) {
+			// CTRL or CMD queues the change, so pass it on.
+			parts[name].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey }));
+		};
+		button.className = "director-" + name;
+		parts[name + "Button"] = button;
+		actions.appendChild(button);
+	});
+	card.insertBefore(actions, controls);
+
+	card.addEventListener("click", function (event) {
+		if (!controls.contains(event.target) && !actions.contains(event.target)) {
+			selectDirectorCard(card);
+		}
+	});
+
+	var observer = new MutationObserver(function () {
+		updateDirectorCard(card);
+	});
+	[parts.mute, parts.show].forEach(function (button) {
+		if (button) {
+			observer.observe(button, { attributes: true, attributeFilter: ["class"] });
+		}
+	});
+	if (parts.label) {
+		observer.observe(parts.label, { childList: true, characterData: true, subtree: true });
+	}
+}
+
+function updateDirectorCard(card) {
+	var parts = card.directorCard;
+	var named = parts.label && !parts.label.classList.contains("addALabel");
+	var name = guestPersonName(card.dataset.UUID);
+	var peer = session.rpcs[card.dataset.UUID];
+	if (!named && peer && peer.realUUID) {
+		// A shared screen has its own card, so say whose it is.
+		var owner = guestPersonName(peer.realUUID);
+		name = getTranslation(owner ? "guest-view-named-screen" : "guest-view-shared-screen").replace("{name}", function () {
+			return owner;
+		});
+	} else if (!named) {
+		name = getTranslation(card.dataset.UUID ? "director-unnamed-guest" : "guest-view-you");
+	} else if (!card.dataset.UUID || !name) {
+		name = parts.label.innerText;
+	} else if (parts.label.innerText !== name) {
+		parts.label.innerText = name; // shows the name as typed, without escaped characters
+	}
+	var onShow = !!(parts.show && parts.show.value == 1);
+	var muted = !!(parts.mute && parts.mute.value == 1);
+	card.classList.toggle("director-on-show", onShow);
+	parts.name.innerText = name;
+	parts.name.setAttribute("aria-pressed", card === session.directorSelected);
+	if (parts.muteButton) {
+		parts.muteButton.innerText = getTranslation(muted ? "director-unmute" : "director-mute");
+		parts.muteButton.classList.toggle("director-muted", muted);
+		parts.muteButton.classList.toggle("armed", parts.mute.classList.contains("armed"));
+	}
+	if (parts.showButton) {
+		parts.showButton.innerText = getTranslation(onShow ? "director-take-off" : "director-put-on");
+		parts.showButton.classList.toggle("armed", parts.show.classList.contains("armed"));
+	}
+	updateDirectorHeadings();
+}
+
+function updateDirectorHeadings() {
+	var cards = [].filter.call(getById("guestFeeds").children, function (card) {
+		return card.directorCard;
+	});
+	var onShow = cards.filter(function (card) {
+		return card.classList.contains("director-on-show");
+	}).length;
+	var feeds = getById("guestFeeds");
+	feeds.dataset.show = getTranslation(onShow ? "director-on-show" : "director-on-show-empty");
+	if (cards.length) {
+		feeds.dataset.backstage = getTranslation(onShow < cards.length ? "director-backstage" : "director-backstage-empty");
+	} else {
+		feeds.dataset.backstage = getTranslation("director-no-guests");
+	}
+}
+
+function updateDirectorCards() {
+	var cards = [].slice.call(getById("guestFeeds").children);
+	cards.forEach(function (card) {
+		if (!card.directorCard && card.querySelector(".controlCenterBox") && card.querySelector(".streamID")) {
+			setupDirectorCard(card);
+		}
+	});
+	if (session.directorSelected && !session.directorSelected.isConnected) {
+		session.directorSelected = null;
+	}
+	if (!session.directorSelected && window.innerWidth > 900) {
+		// On a small screen the panel would cover the guests, so wait for a tap.
+		session.directorSelected = cards.filter(function (card) {
+			return card.directorCard;
+		})[0] || null;
+	}
+	selectDirectorCard(session.directorSelected);
+}
+
+function selectDirectorCard(selected) {
+	session.directorSelected = selected || null;
+	document.body.classList.toggle("director-panel-open", !!selected);
+	[].forEach.call(getById("guestFeeds").children, function (card) {
+		if (card.directorCard) {
+			card.classList.toggle("director-selected", card === selected);
+			updateDirectorCard(card);
+		}
+	});
+	updateDirectorHeadings();
+}
+
+function updateDirectorSpeakers() {
+	var now = Date.now();
+	for (var UUID in session.rpcs) {
+		var card = document.getElementById("container_" + UUID);
+		var level = updateGuestTalking(session.rpcs[UUID], now);
+		if (card && card.directorCard) {
+			card.classList.toggle("director-talking", !!session.rpcs[UUID].guestTalkingSince);
+			card.directorCard.level.firstChild.style.width = Math.min(100, Math.round(Math.sqrt(level) * 130)) + "%";
+		}
+	}
+	// Scene 0 shows every guest without asking, so "backstage" would not be true for its viewers.
+	var autoAdd = false;
+	for (var viewer in session.pcs) {
+		if (session.pcs[viewer].scene === "0" && session.pcs[viewer].connectionState === "connected") {
+			autoAdd = true;
+		}
+	}
+	getById("directorNotice").classList.toggle("hidden", !autoAdd);
 }
 
 function toggleGuestJoinOptions() {
@@ -63254,7 +63619,7 @@ function updateLocalRecordButton(UUID, recorder) {
 		} else if (time == -1) {
 			elements[0].classList.remove("pressed");
 			elements[0].ariaPressed = "false";
-			elements[0].innerHTML = '<i class="las la-circle"></i> <span data-translate="record-local"> Record Local</span>';
+			elements[0].innerHTML = '<i class="las la-circle"></i> <span data-translate="record-local"> Record</span>';
 			elements[0].style.backgroundColor = "";
 		} else {
 			var minutes = Math.floor(time / 60);

@@ -50,6 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4084" />
 		<link rel="stylesheet" href="./guest-join.css?ver=7" />
+		<link rel="stylesheet" href="./director-room.css?ver=7" />
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -197,6 +198,12 @@
 			<div class="resizer"></div>
 		</div>
 		<div id="activeShares"></div>
+		<span id="directorBrand"><img src="./media/hegarty-tech-icon.svg" width="30" height="30" alt="" /><span>hegarty<b>.tech</b></span></span>
+		<div id="directorTop">
+			<button type="button" id="directorShowLink" aria-expanded="false" aria-controls="directorLinks2" onclick="toggleDirectorLinks('directorLinks2');">Show link for OBS</button>
+			<button type="button" id="directorInvite" aria-expanded="false" aria-controls="directorLinks1" onclick="toggleDirectorLinks('directorLinks1');">Invite guests</button>
+		</div>
+		<div id="directorNotice" class="hidden" role="status"></div>
 		<div id="guestView" class="hidden" role="group">
 			<button type="button" id="guestViewEveryone" aria-pressed="true" onclick="setGuestView('everyone');" data-translate="guest-view-everyone">Everyone</button>
 			<button type="button" id="guestViewSpeaker" aria-pressed="false" onclick="setGuestView('speaker');" data-translate="guest-view-speaker">Speaker</button>
@@ -244,7 +251,7 @@
                     </div>
 					<div id="scenemutebutton" onmousedown="event.preventDefault(); event.stopPropagation();" onclick="toggleSceneMute()" title="Mute microphone and shared audio in scene outputs" data-key="mute-audio-in-scene-outputs" aria-label="Mute in scenes" data-translate-aria="mute-scene" tabindex="2" role="button" aria-pressed="false" onkeydown="enterPressedClick(event,this);" onkeyup="enterPressedClick(event,this);" class="hidden float" style="cursor: pointer; display: none;">
 						<i class="toggleSize las la-broadcast-tower"></i>
-						<span data-translate="mute-scene">Mute in scenes</span>
+						<span data-translate="mute-scene">Mute on the show</span>
 					</div>
                     <div id="mutevideobutton" onmousedown="event.preventDefault(); event.stopPropagation();" data-key="disable-the-camera" data-translate-aria="disable-the-camera" title="Disable the Camera (CTRL/⌘ + B)" alt="Disable the Camera" aria-label="Mute Camera" onclick="toggleVideoMute()"   tabindex="2" role="button" aria-pressed="false" onkeydown="enterPressedClick(event,this);" onkeyup="enterPressedClick(event,this);"  class="hidden float" style="cursor: pointer;">
                         <i id="mutevideotoggle" onmousedown="event.preventDefault(); event.stopPropagation();"  class="toggleSize las la-video"></i>
@@ -614,7 +621,7 @@
                         </div>
 						<span style="display:inline-block;padding-top: 5px;">
 							<select aria-labelledby="videoCaption" id="videoSourceSelect" autocomplete="off" title="Video source list"></select>
-							<button type="button" id="gear_webcam" aria-label="Video settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings" aria-expanded="false" onclick="toggle(document.getElementById('videoSettings')); this.setAttribute('aria-expanded', getById('videoSettings').style.display !== 'none');">
+							<button type="button" id="gear_webcam" aria-label="Camera settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings" aria-expanded="false" onclick="toggle(document.getElementById('videoSettings')); this.setAttribute('aria-expanded', getById('videoSettings').style.display !== 'none');">
 								<i class="las la-cog" style="font-size: 140%; vertical-align: middle;" aria-hidden="true"></i>
 							</button>
 						</span>
@@ -837,7 +844,7 @@
 					<button class='gobutton mainScreenShareButton' class="mainScreenShareButton" alt="clilck to select you screen to share" onclick="publishScreen()">
 						<span data-translate="select-screen-to-share">SELECT SCREEN TO SHARE</span>
 					</button>
-					<button type="button" aria-label="Video settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings2" aria-expanded="false" title="Change the capture resolution. This defines what the maximum resolution the video can be encoded at. A lower resolution will be smoother." id="gear_screen" style="display: inline-block; cursor: pointer;" onclick="toggle(document.getElementById('videoSettings2')); this.setAttribute('aria-expanded', getById('videoSettings2').style.display !== 'none');">
+					<button type="button" aria-label="Camera settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings2" aria-expanded="false" title="Change the capture resolution. This defines what the maximum resolution the video can be encoded at. A lower resolution will be smoother." id="gear_screen" style="display: inline-block; cursor: pointer;" onclick="toggle(document.getElementById('videoSettings2')); this.setAttribute('aria-expanded', getById('videoSettings2').style.display !== 'none');">
 						<i class="las la-cog" style="font-size: 170%; vertical-align: middle;" aria-hidden="true"></i>
 					</button>
 					<center>
@@ -1413,7 +1420,7 @@
 					</span>
 					<button type="button" id="saveTranscriptButton" class="hidden" onclick="saveDirectorTranscript()"><i class="las la-download" aria-hidden="true"></i> <span data-translate="save-transcript">Save Transcript</span></button>
 					<span id="help_directors_room" style='float: right;color:white;text-align: right;' onclick="toggle(getById('roomnotes2'),this,false);">
-						<i class="las la-question-circle"></i> <span data-translate="click-here-for-help">Click Here for a quick overview and help</span>
+						<i class="las la-question-circle"></i> <span data-translate="click-here-for-help">Quick overview and help</span>
 					</span>
 				</div>
 				<div id='roomnotes2' style='max-width:1191px;display:none;padding:0 0 0 10px;' >
@@ -1445,7 +1452,7 @@
 				</div>
 			</div><div class='directorContainer half' id='directorLinks1' style='display:none;margin-top:0;'>
 				<div class='directorBlock'>
-					<h2 title="Invite a guest or camera source to publish into the group room" style="margin-top: 5px;"><i class="las la-video director-link-icons" ></i><span data-translate="invite-a-guest">INVITE A GUEST</span></h2>
+					<h2 title="Invite a guest or camera source to publish into the group room" style="margin-top: 5px;"><i class="las la-video director-link-icons" ></i><span data-translate="invite-a-guest">Invite guests</span></h2>
 					<span style="margin:5px; line-height: 1.6;" data-translate='invite-users-to-join'>Guests can use the link to join the group room</span>
 					<a onclick='copyFunction(this,event)' id="director_block_1" class='task grabLinks' data-menu="context-menu" style='cursor:copy;background-color: #0003;'></a>
 					<span class="director-link-actions">
@@ -1462,8 +1469,8 @@
 				</div>
 			</div><div class='directorContainer half' id='directorLinks2' style='display:none;margin-top:0;'>
 				<div class='directorBlock' style="background-color: var(--green-accent);" >
-					<h2 title="Use this link in the OBS Browser Source to capture the video or audio" style="margin-left: 1px;margin-top: 5px;"><i class="las la-th-large director-link-icons" style="margin-right: 6px;" ></i> <span data-translate="capture-a-group-scene">CAPTURE A GROUP SCENE</span></h2>
-					<span style="margin:5px; line-height: 1.6;" data-translate='this-is-obs-browser-source-link'>Use in OBS or other studio software to capture the group video mix</span>
+					<h2 title="Use this link in the OBS Browser Source to capture the video or audio" style="margin-left: 1px;margin-top: 5px;"><i class="las la-th-large director-link-icons" style="margin-right: 6px;" ></i> <span data-translate="capture-a-group-scene">Show link for OBS</span></h2>
+					<span style="margin:5px; line-height: 1.6;" data-translate='this-is-obs-browser-source-link'>Add this link to OBS once as a Browser Source. It shows whoever you put on the show.</span>
 					<a onclick='copyFunction(this,event)'  data-drag="1" draggable="true"  id="director_block_3" data-menu="context-menu" class='task grabLinks publish' style='cursor:grab;background-color: #0003;'></a>
 					<span class="director-link-actions">
 						<span class="director-link-option">
@@ -2060,26 +2067,26 @@
 
 					<button data-action-type="forward" class="mainonly advanced" title="Move the user to another room, controlled by another director" onclick="directMigrate(this, event);">
 						<i class="las la-paper-plane"></i>
-						<span data-translate="forward-to-room">Transfer</span>
+						<span data-translate="forward-to-room">Change room</span>
 					</button>
 					<button data-action-type="hangup" class="mainonly"  title="Force the user to Disconnect. They can always reconnect." onclick="directHangup(this, event);">
 						<i class="las la-sign-out-alt"></i>
-						<span data-translate="disconnect-guest">Hangup</span>
+						<span data-translate="disconnect-guest">Remove from call</span>
 					</button>
                 </div>
                 <div class="flexBreak"></div>
 				<div class="row three"> 
 					<button data-action-type="solo-chat" class="mainonly advanced" title="Toggle solo voice chat or hold CTRL/CMD when selecting to make it two-way private." onclick="session.toggleSoloChat(this.dataset.UUID, event);">
 						<i class="las la-microphone"></i>
-						<span data-translate="voice-chat">Solo Talk</span>
+						<span data-translate="voice-chat">Talk privately</span>
 					</button>
 					<button data-action-type="solo-video" class="advanced" title="Solo this video everywhere. (Hold CTRL/CMD to just make video larger)" onclick="requestInfocus(this, event);">
 						<i class="las la-user"></i>
-						<span data-translate="solo-video">Highlight</span>
+						<span data-translate="solo-video">Full screen</span>
 					</button>
                     <button data-action-type="mute-video-guest" class="advanced" title="Disable this guest's video track" onclick="remoteMuteVideo(this, event);">
                         <i class="las la-video-slash"></i>
-                        <span data-translate="mute-video-guest">Video off</span>
+                        <span data-translate="mute-video-guest">Camera off</span>
                     </button>
                     <button class="mainonly advanced" data-action-type="toggle-remote-speaker" title="Toggle the remote guest's speaker output" onclick="remoteSpeakerMute(this, event);">
                         <i class="las la-volume-off"></i> <span data-translate="toggle-remote-speaker">Deafen</span>
@@ -2115,7 +2122,7 @@
 						</button>
 						<button data-action-type="mute-scene" title="Remotely Mute this Audio in all remote '&scene' views" onclick="directMute(this, event);">
 							<i class="las la-microphone-slash"></i>
-							<span data-translate="mute-scene">mute in scenes</span>
+							<span data-translate="mute-scene">Mute on the show</span>
 						</button>
 					</div>
 
@@ -2216,7 +2223,7 @@
 						</button>
 						<button data-action-type="recorder-local" title="Start Recording this remote stream to this local drive. *experimental*'" onclick="recordVideo(this, event)">
 							<i class="las la-compact-disc"></i>
-							<span data-translate="record-local"> Record Local</span>
+							<span data-translate="record-local"> Record</span>
 						</button>
 						<button data-action-type="recorder-remote" title="The Remote Guest will record their local stream to their local drive. *experimental*" onclick="requestVideoRecord(this)">
 							<i class="las la-compact-disc"></i>
@@ -2256,7 +2263,7 @@
 						</button>
 						<button  class="mainonly advanced" data-action-type="rotate-guest"  title="Rotate the video of this guest globally" onclick="requestRotateGuest(this);">
 							🔃
-							<span data-translate="rotate-guest"> Rotate Video</span>
+							<span data-translate="rotate-guest"> Rotate</span>
 						</button>
 					</div>
 					
@@ -2360,11 +2367,11 @@
                     <div class="row two settingsWrapper" data-cluster="3">
                         <button data-action-type="advanced-audio-settings" data-active="false" title="Remote Audio Settings" onclick="requestAudioSettings(this);">
                             <i class="las la-sliders-h"></i>
-                            <span data-translate="advanced-audio-settings">Audio settings</span>
+                            <span data-translate="advanced-audio-settings">Sound settings</span>
                         </button>
                         <button class="mainonly" data-action-type="advanced-camera-settings" data-active="false" title="Advanced Video Settings" onclick="requestVideoSettings(this);">
                             <i class="las la-sliders-h"></i>
-                            <span data-translate="advanced-camera-settings">Video settings</span>
+                            <span data-translate="advanced-camera-settings">Camera settings</span>
                         </button>
                     </div>
 				</div>
@@ -2384,7 +2391,7 @@
 					</button> 
 					<button data-action-type="mute-scene" title="Remotely Mute this Audio in all remote '&scene' views" onclick="directMute(this, event);">
 						<i class="las la-microphone-slash"></i>
-						<span data-translate="mute-scene">mute in scenes</span>
+						<span data-translate="mute-scene">Mute on the show</span>
 					</button>
 					<button data-action-type="solo-video" class="" title="Solo this video everywhere. (Hold CTRL/CMD to just make video larger)" onclick="requestInfocus(this, event);">
 						<i class="las la-user"></i>
@@ -2511,11 +2518,11 @@
                     <div class="row two settingsWrapper" data-cluster="3">
                         <button data-action-type="advanced-audio-settings" data-active="false" title="Remote Audio Settings" onclick="toggleAudioUser();event.preventDefault();event.stopPropagation();return false;">
                             <i class="las la-sliders-h"></i>
-                            <span data-translate="advanced-audio-settings">Audio settings</span>
+                            <span data-translate="advanced-audio-settings">Sound settings</span>
                         </button>
                         <button class="mainonly" data-action-type="advanced-camera-settings" data-active="false" title="Advanced Video Settings" onclick="toggleVideoUser();event.preventDefault();event.stopPropagation();return false;">
                             <i class="las la-sliders-h"></i>
-                            <span data-translate="advanced-camera-settings">Video settings</span>
+                            <span data-translate="advanced-camera-settings">Camera settings</span>
                         </button>
                     </div>
 				</div>
@@ -2533,7 +2540,7 @@
 						<button type="button" id="refreshVideoButton" aria-label="Activate or reload this video device" data-translate-aria="activate-or-reload-this-video-device-" title="Activate or Reload this video device.">
 							<i class="las la-sync-alt"></i>
 						</button>
-						<button type="button" id="gear_webcam3" aria-label="Video settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings3" aria-expanded="false" style="display: none; cursor:pointer;" onclick="toggleQualityGear3();">
+						<button type="button" id="gear_webcam3" aria-label="Camera settings" data-translate-aria="advanced-camera-settings" aria-controls="videoSettings3" aria-expanded="false" style="display: none; cursor:pointer;" onclick="toggleQualityGear3();">
 							<i class="las la-cog" style="font-size: 135%; top:1px; vertical-align: middle;" aria-hidden="true"></i>
 						</button>
 					</span>
@@ -3659,7 +3666,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14300" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14306" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1132" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.
