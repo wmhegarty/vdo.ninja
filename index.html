@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=8" />
-		<link rel="stylesheet" href="./director-room.css?ver=8" />
+		<link rel="stylesheet" href="./director-room.css?ver=9" />
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -204,6 +204,7 @@
 			<button type="button" id="directorInvite" aria-expanded="false" aria-controls="directorLinks1" onclick="toggleDirectorLinks('directorLinks1');">Invite guests</button>
 		</div>
 		<div id="directorNotice" class="hidden" role="status"></div>
+		<div id="directorShowLayout" role="group"></div>
 		<div id="guestView" class="hidden" role="group">
 			<button type="button" id="guestViewEveryone" aria-pressed="true" onclick="setGuestView('everyone');" data-translate="guest-view-everyone">Everyone</button>
 			<button type="button" id="guestViewSpeaker" aria-pressed="false" onclick="setGuestView('speaker');" data-translate="guest-view-speaker">Speaker</button>
@@ -3667,7 +3668,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14309" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14312" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1132" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

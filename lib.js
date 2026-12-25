@@ -197,6 +197,15 @@ var miscTranslations = {
 	"director-unmute": "Unmute",
 	"director-put-on": "Put on show",
 	"director-take-off": "Take off",
+	"director-layout": "Show layout",
+	"director-layout-grid": "Grid",
+	"director-layout-host": "Host large",
+	"director-layout-side": "Side by side",
+	"director-layout-one": "One person",
+	"director-layout-names": "Names",
+	"director-layout-rounded": "Rounded corners",
+	"director-layout-who-large": "Who is large",
+	"director-layout-who-shown": "Who to show",
 	"director-put-me-on": "Put me on the show",
 	"director-take-me-off": "Take me off",
 	"director-on-show": "On the show",
@@ -58600,6 +58609,7 @@ function setupDirectorRoom() {
 	layout.insertBefore(getById("directorNotice"), getById("guestFeeds"));
 	layout.insertBefore(getById("joinRequestPanel"), getById("guestFeeds"));
 	layout.appendChild(getById("roomHeader")); // the help link sits below the guests
+	setupShowLayout();
 
 	var labels = {
 		chatbutton: "director-bar-chat",
@@ -58902,6 +58912,223 @@ function updateDirectorSpeakers() {
 		}
 	}
 	getById("directorNotice").classList.toggle("hidden", !autoAdd);
+	updateShowLayout();
+}
+
+// Show layout: how the people on the show are arranged in the show link. It uses the same layout message as the mixer page.
+// Plain Grid sends nothing, which leaves the feed to arrange itself.
+
+function setupShowLayout() {
+	var saved = getStorage("directorShowLayout");
+	session.showLayout = { mode: "grid", main: false, names: false, rounded: false };
+	if (saved && saved.roomid === session.roomid) {
+		session.showLayout = saved;
+	}
+	var row = getById("directorShowLayout");
+	var title = document.createElement("span");
+	title.innerText = getTranslation("director-layout");
+	row.appendChild(title);
+	["grid", "host", "side", "one", "names", "rounded"].forEach(function (choice) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.dataset.layout = choice;
+		button.innerText = getTranslation("director-layout-" + choice);
+		button.onclick = function () {
+			if (choice === "names" || choice === "rounded") {
+				session.showLayout[choice] = !session.showLayout[choice];
+			} else {
+				session.showLayout.mode = choice;
+			}
+			saveShowLayout();
+		};
+		row.appendChild(button);
+	});
+	var people = document.createElement("div");
+	people.id = "directorShowMain";
+	row.appendChild(people);
+	getById("directorlayout").insertBefore(row, getById("guestFeeds"));
+}
+
+function saveShowLayout() {
+	session.showLayout.roomid = session.roomid;
+	setStorage("directorShowLayout", session.showLayout);
+	updateShowLayout();
+}
+
+function getShowPeople() {
+	var people = [];
+	[].forEach.call(getById("guestFeeds").children, function (card) {
+		if (!card.directorCard || !card.classList.contains("director-on-show")) {
+			return;
+		}
+		var video = card.querySelector("video");
+		var solo = card.querySelector('[data-action-type="solo-video"]');
+		people.push({
+			sid: card.directorCard.show.dataset.sid,
+			name: card.directorCard.name.innerText,
+			caption: card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? card.directorCard.name.innerText : "", // viewers should not see "You" or "Guest"
+			director: card.id === "container_director",
+			screen: card.id.slice(-7) === "_screen" || card.id === "container_screen_director",
+			upright: !!(video && video.videoHeight > video.videoWidth),
+			solo: !!(solo && solo.classList.contains("pressed"))
+		});
+	});
+	return people;
+}
+
+function getShowMain(people) {
+	// The chosen person, then the director, then whoever is first.
+	var main = people[0];
+	people.forEach(function (person) {
+		if (person.director) {
+			main = person;
+		}
+	});
+	people.forEach(function (person) {
+		if (person.sid === session.showLayout.main) {
+			main = person;
+		}
+	});
+	return main;
+}
+
+function buildShowLayout(people, mode, main) {
+	// Positions are percentages of the feed, which is taken to be 16:9.
+	var layout = {};
+	var place = function (person, x, y, w, h, gap) {
+		var item = { x: x + gap, y: y + gap * 1.78, w: w - gap * 2, h: h - gap * 3.56, z: 0, animated: 400 };
+		// Fill the space, unless that would cut into a shared screen or the head of someone on an upright phone.
+		item.c = !(person.screen || (person.upright && w * 16 > h * 9));
+		if (session.showLayout.rounded && gap) {
+			item.rounded = 18;
+		}
+		if (session.showLayout.names && person.caption && !person.screen) {
+			item.text = person.caption;
+			item.textPosition = "91%";
+			item.fontSize = w < 40 ? "3.2vh" : "4.4vh";
+		}
+		layout[person.sid] = item;
+	};
+	var placeRows = function (list, x, width, columns, maxHeight) {
+		var rows = Math.ceil(list.length / columns);
+		var h = Math.min(maxHeight, 100 / rows);
+		var w = width / columns;
+		list.forEach(function (person, i) {
+			var row = Math.floor(i / columns);
+			var inRow = Math.min(columns, list.length - row * columns);
+			place(person, x + (width - inRow * w) / 2 + (i % columns) * w, (100 - rows * h) / 2 + row * h, w, h, 0.6);
+		});
+	};
+
+	if (mode === "one" || people.length === 1) {
+		place(main, 0, 0, 100, 100, 0);
+	} else if (mode === "side") {
+		placeRows(people, 0, 100, people.length > 4 ? Math.ceil(people.length / 2) : people.length, 100);
+	} else if (mode === "host") {
+		var others = people.filter(function (person) {
+			return person !== main;
+		});
+		var mainWidth = main.screen ? 78 : others.length > 4 ? 60 : 67;
+		place(main, 0, 0, mainWidth, 100, 0.6);
+		placeRows(others, mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
+	} else {
+		var columns = Math.ceil(Math.sqrt(people.length));
+		placeRows(people, 0, 100, columns, 100 / columns);
+	}
+	return layout;
+}
+
+function updateShowLayout() {
+	var choice = session.showLayout;
+	var people = getShowPeople();
+	var mode = choice.mode;
+	var main = getShowMain(people);
+	var solo = false;
+	var screens = people.filter(function (person) {
+		return person.screen;
+	});
+	people.forEach(function (person) {
+		if (person.solo) {
+			solo = person; // Full screen on a card comes before the layout
+		}
+	});
+
+	// Redraw the buttons only when something changed, so that keyboard focus stays put.
+	var state = JSON.stringify([choice, people, main && main.sid]);
+	if (state !== session.showLayoutState) {
+		session.showLayoutState = state;
+		drawShowLayout(people, main);
+	}
+
+	var layout = false;
+	if (people.length && (mode !== "grid" || choice.names || choice.rounded)) {
+		if (solo) {
+			layout = buildShowLayout(people, "one", solo);
+		} else if (mode === "grid" && screens.length === 1) {
+			layout = buildShowLayout(people, "host", screens[0]); // as the feed does by itself
+		} else {
+			layout = buildShowLayout(people, mode, main);
+		}
+	}
+
+	var msg = { layout: layout };
+	if (solo) {
+		msg.infocus = layout ? false : solo.sid; // the layout above already shows only this person
+	}
+	var content = JSON.stringify(msg);
+	var now = Date.now();
+	for (var UUID in session.pcs) {
+		var viewer = session.pcs[UUID];
+		if (viewer.scene !== "1" || viewer.solo || viewer.connectionState !== "connected") {
+			continue;
+		}
+		if (!layout && !viewer.showLayoutSent) {
+			continue;
+		}
+		if (!viewer.showLayoutSince) {
+			viewer.showLayoutSince = now;
+		}
+		// A feed ignores this until the server has told it who the director is, so repeat it for a moment after it connects.
+		var repeat = now - viewer.showLayoutSince < 10000 && now - viewer.showLayoutAt > 1500;
+		if (viewer.showLayoutSent !== content || repeat) {
+			session.sendMessage(msg, UUID);
+			viewer.layoutState = normalizeLayoutStateValue(layout);
+			viewer.showLayoutSent = content;
+			viewer.showLayoutAt = now;
+		}
+	}
+}
+
+function drawShowLayout(people, main) {
+	var choice = session.showLayout;
+	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
+		var name = button.dataset.layout;
+		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
+	});
+	var row = getById("directorShowMain");
+	var focused = row.contains(document.activeElement) ? document.activeElement.dataset.sid : false;
+	row.innerHTML = "";
+	if (people.length < 2 || (choice.mode !== "host" && choice.mode !== "one")) {
+		return;
+	}
+	var title = document.createElement("span");
+	title.innerText = getTranslation(choice.mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
+	row.appendChild(title);
+	people.forEach(function (person) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.dataset.sid = person.sid;
+		button.innerText = person.name;
+		button.setAttribute("aria-pressed", person === main);
+		button.onclick = function () {
+			session.showLayout.main = person.sid;
+			saveShowLayout();
+		};
+		row.appendChild(button);
+		if (focused === person.sid) {
+			button.focus();
+		}
+	});
 }
 
 function toggleGuestJoinOptions() {

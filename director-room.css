@@ -283,6 +283,44 @@
 	padding: 0 10px 8px;
 }
 
+/* Show layout */
+#directorShowLayout {
+	display: none;
+}
+.director-room #directorShowLayout,
+.director-room #directorShowMain {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.director-room #directorShowLayout {
+	margin-bottom: 18px;
+}
+.director-room #directorShowMain {
+	width: 100%;
+}
+.director-room #directorShowMain:empty {
+	display: none;
+}
+.director-room #directorShowLayout span {
+	margin-right: 6px;
+	color: var(--dr-muted);
+	font-size: 13px;
+}
+.director-room #directorlayout #directorShowLayout button {
+	min-height: 32px;
+	padding: 5px 12px;
+}
+.director-room #directorlayout #directorShowLayout button[aria-pressed="true"] {
+	border-color: var(--dr-text);
+	background: var(--dr-text);
+	color: var(--dr-bg);
+}
+.director-room #directorShowLayout [data-layout="names"] {
+	margin-left: 14px;
+}
+
 /* Side panel: the selected card's own controls, placed at the side of the window. */
 .director-room #guestFeeds .controlCenterBox {
 	display: none;
