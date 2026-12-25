@@ -192,9 +192,10 @@ function rememberReturn(client) {
 	if (!client.room) return;
 	const room = rooms.get(client.room);
 	const ownLock = getLock(client.room);
-	if (ownLock && room && room.director === client) {
+	if (LOGIN_URL && ownLock && room && room.director === client) {
 		// Lets a show go on if the login runs out, or can't be checked, just as the director reconnects.
-		ownLock.director = { visitor: client.visitor, until: Date.now() + RETURN_TIME };
+		// Only a checked login starts this time again, so it can't be stretched by reconnecting.
+		ownLock.director = { visitor: client.visitor, until: client.signedIn ? Date.now() + RETURN_TIME : client.directUntil };
 		save();
 	}
 	[client.room, client.home].forEach(id => {
@@ -254,6 +255,7 @@ function joinRoom(client, data) {
 		let lock = getLock(id);
 		const hasKey = !!lock && sameKey(lock.key, key);
 		const wasDirector = !!lock && !!lock.director && lock.director.visitor === client.visitor && lock.director.until > Date.now();
+		const directUntil = wasDirector ? lock.director.until : 0;
 		const mayDirect = LOGIN_URL ? client.signedIn || wasDirector : !lock || !lock.key || hasKey;
 
 		if (data.claim === true && !room.director && mayDirect) {
@@ -272,6 +274,7 @@ function joinRoom(client, data) {
 				save();
 				lock = null;
 			}
+			client.directUntil = directUntil;
 			enter(client, id, true);
 			[...room.waiting].forEach(guest => {
 				if (lock && lock.approval && !sameKey(lock.key, guest.key)) askDirector(guest);
@@ -435,7 +438,8 @@ function seed(client, data) {
 		return;
 	}
 	const publish = function () {
-		if (!clients.has(client.uuid)) return;
+		// The checks before this take a moment, so look again.
+		if (!clients.has(client.uuid) || client.waitingFor || client.joining || (client.stream && client.stream !== streamID)) return;
 		if (LOGIN_URL && !client.room && !client.signedIn) {
 			if (!client.denied) send(client, { request: "alert", message: "This link doesn't belong to a room. Ask your host for a new one." });
 			return;
@@ -472,7 +476,7 @@ function drop(client) {
 	if (!clients.delete(client.uuid)) return;
 	rememberReturn(client);
 	leave(client);
-	if (client.stream && streams.get(client.stream) === client) streams.delete(client.stream);
+	if (streams.get(client.stream) === client) streams.delete(client.stream);
 	[...client.watching].forEach(streamID => stopWatching(client, streamID));
 	client.peers.forEach(uuid => {
 		const peer = clients.get(uuid);
@@ -566,6 +570,7 @@ wss.on("connection", (ws, request) => {
 		address: readAddress(request),
 		cookie: request.headers.cookie || "",
 		signedIn: false,
+		directUntil: 0, // set when a director came back without a checked login
 		room: "",
 		home: "", // the room this browser joined itself, and returns to if it reconnects after being moved
 		waitingFor: "",
