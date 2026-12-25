@@ -848,12 +848,23 @@
 	outline: 2px solid var(--gj-orange-light);
 	outline-offset: 2px;
 }
+/* Files being shared float over the videos, clear of the view switch and the timer. */
+.guest-join #activeShares {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 5;
+	max-width: 100vw;
+}
 @media only screen and (max-width: 699px) {
 	#guestView {
 		top: 8px;
 		bottom: auto;
 		left: 50%;
 		transform: translateX(-50%);
+	}
+	.guest-join #activeShares {
+		top: 50px;
 	}
 }
 @media only screen and (max-height: 500px) and (min-width: 700px) {

@@ -21705,7 +21705,7 @@ function updateFileShare() {
 	const previousList = activeSharesDiv.querySelector(".file-list");
 	const scrollTop = previousList && previousList.scrollTop;
 	activeSharesDiv.innerHTML = '';
-	if (session.directorRoom && !(session.hostedFiles && session.hostedFiles.length)) return; // an empty list would only cover the guests
+	if ((session.directorRoom || session.guestJoin) && !(session.hostedFiles && session.hostedFiles.length)) return; // an empty list would only cover the videos
 
 	const container = document.createElement('div');
 	container.className = `file-manager${isFileManagerMinimized ? ' minimized' : ''}`;
