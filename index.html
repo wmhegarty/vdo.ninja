@@ -3567,21 +3567,34 @@
 			// turn.credential = "justtesting";
 			// turn.urls = ["turn:turn2.obs.ninja:443"]; 
 			// session.configuration.iceServers.push(turn);
-			// Uses the site's own TURN server if it answers at ./turn-credentials with [username, password, url, ...].
-			// Otherwise, as on a local copy, the default servers are used.
+			// A site with its own servers answers at ./site-services with {"signaling": true, "turn": [username, password, url, ...]}.
+			// Everyone in a call needs the same signaling server, so such a site never falls back to the default one.
+			// Without an answer, as on a local copy, the default servers are used. See signaling/README.md.
 			try {
-				var turnRequest = new XMLHttpRequest();
-				turnRequest.open("GET", "./turn-credentials", false); // main.js applies &turn and &relay next, so wait for the answer
-				turnRequest.send();
-				if (turnRequest.status === 200) {
-					var turnDetails = JSON.parse(turnRequest.responseText);
+				var siteRequest = new XMLHttpRequest();
+				siteRequest.open("GET", "./site-services", false); // main.js applies &turn, &relay and &wss next, so wait for the answer
+				siteRequest.send();
+				var siteServices = false;
+				if (siteRequest.status === 200) {
+					siteServices = JSON.parse(siteRequest.responseText);
+				} else if (siteRequest.status >= 500) {
+					siteServices = { signaling: true, turn: false }; // it has its own servers, but could not say more right now
+				}
+				if (siteServices && siteServices.signaling) {
+					session.siteSignaling = true;
+					session.wss = (location.protocol === "http:" ? "ws://" : "wss://") + location.host + "/signaling";
+				}
+				if (siteServices && (siteServices.signaling || siteServices.turn)) {
 					session.configuration = {
-						iceServers: session.stunServers.concat([{ username: turnDetails[0], credential: turnDetails[1], urls: turnDetails.slice(2) }]),
+						iceServers: session.stunServers.slice(),
 						sdpSemantics: session.sdpSemantics
 					};
+					if (siteServices.turn) {
+						session.configuration.iceServers.push({ username: siteServices.turn[0], credential: siteServices.turn[1], urls: siteServices.turn.slice(2) });
+					}
 				}
 			} catch (e) {
-				console.log("No TURN server from this site");
+				console.log("This site has no servers of its own");
 			}
 			/////////////// ------------ END OF TURN SETUP SECTION -------
 			
@@ -3684,7 +3697,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14314" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14316" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1132" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

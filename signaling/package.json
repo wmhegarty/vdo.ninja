@@ -1,0 +1,10 @@
+{
+	"name": "vdo-ninja-signaling",
+	"private": true,
+	"description": "Signaling server with guest approval for a self-hosted VDO.Ninja site",
+	"license": "AGPL-3.0-only",
+	"main": "server.js",
+	"scripts": { "start": "node server.js" },
+	"engines": { "node": ">=22" },
+	"dependencies": { "ws": "8.23.4" }
+}

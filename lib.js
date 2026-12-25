@@ -23433,6 +23433,7 @@ function hangup2() {
 	getById("miniPerformer").className = "";
 	if (session.directorRoom) {
 		getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
+		getById("press2talk").querySelector("span").removeAttribute("data-translate"); // or a language file that loads later replaces it
 	}
 }
 
@@ -30932,6 +30933,17 @@ async function joinRoom(roomname) {
 		}
 
 		updateVolume(false); // chance of a race condition, but unlikely and not a big deal if so.
+		if (session.siteSignaling && !session.director && !session.wssSetViaUrl) {
+			// The site's own signaling server shows this to the director when the room needs approval.
+			var introduction = {};
+			introduction.request = "introduce";
+			if (session.scene !== false) {
+				introduction.scene = session.scene + "";
+			} else if (session.label) {
+				introduction.label = session.label;
+			}
+			session.sendMsg(introduction);
+		}
 		Promise.resolve(session.joinRoom(roomname)).then(
 			function (response) {
 				// callback from server; we've joined the room. Just the listing is returned
@@ -58611,6 +58623,7 @@ function setupDirectorRoom() {
 	getById("directorInvite").innerText = getTranslation("director-invite");
 	getById("directorNotice").innerText = getTranslation("director-auto-add-notice");
 	getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
+	getById("press2talk").querySelector("span").removeAttribute("data-translate"); // or a language file that loads later replaces it
 	var layout = getById("directorlayout");
 	layout.insertBefore(getById("directorNotice"), getById("guestFeeds"));
 	layout.insertBefore(getById("joinRequestPanel"), getById("guestFeeds"));
