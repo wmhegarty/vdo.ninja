@@ -1128,7 +1128,15 @@
     "guest-audio-mode": "Cosa vuoi condividere?",
     "guest-audio-voice": "Voce",
     "guest-audio-music": "Musica o strumento",
-    "guest-audio-music-hint": "Usa le cuffie, perché la cancellazione dell'eco è disattivata. Seleziona \"Mono\" se il suono si sente solo da un lato."
+    "guest-audio-music-hint": "Usa le cuffie, perché la cancellazione dell'eco è disattivata. Seleziona \"Mono\" se il suono si sente solo da un lato.",
+    "guest-view-everyone": "Tutti",
+    "guest-view-speaker": "Chi parla",
+    "guest-view-larger": "Ingrandisci",
+    "guest-view-smaller": "Riduci",
+    "guest-view-you": "Tu",
+    "guest-view-named-screen": "Schermo di {name}",
+    "guest-view-your-screen": "Il tuo schermo",
+    "guest-view-shared-screen": "Schermo condiviso"
   },
   "titles": {
     "studio-director-controls": "Apri i controlli del regista per condividere OBS Virtual Camera",

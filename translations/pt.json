@@ -489,7 +489,15 @@
     "guest-audio-mode": "O que vai partilhar?",
     "guest-audio-voice": "Voz",
     "guest-audio-music": "Música ou instrumento",
-    "guest-audio-music-hint": "Use auscultadores, porque o cancelamento de eco está desativado. Marque \"Mono\" se o som só se ouvir de um lado."
+    "guest-audio-music-hint": "Use auscultadores, porque o cancelamento de eco está desativado. Marque \"Mono\" se o som só se ouvir de um lado.",
+    "guest-view-everyone": "Todos",
+    "guest-view-speaker": "Quem fala",
+    "guest-view-larger": "Ampliar",
+    "guest-view-smaller": "Reduzir",
+    "guest-view-you": "Tu",
+    "guest-view-named-screen": "Ecrã de {name}",
+    "guest-view-your-screen": "O teu ecrã",
+    "guest-view-shared-screen": "Ecrã partilhado"
   },
   "titles": {
     "studio-director-controls": "Abrir os controlos do realizador para partilhar a OBS Virtual Camera",

@@ -489,7 +489,15 @@
     "guest-audio-mode": "Wat ga je delen?",
     "guest-audio-voice": "Stem",
     "guest-audio-music": "Muziek of instrument",
-    "guest-audio-music-hint": "Draag een koptelefoon, want echo-onderdrukking staat uit. Vink Mono aan als je geluid maar aan één kant te horen is."
+    "guest-audio-music-hint": "Draag een koptelefoon, want echo-onderdrukking staat uit. Vink Mono aan als je geluid maar aan één kant te horen is.",
+    "guest-view-everyone": "Iedereen",
+    "guest-view-speaker": "Spreker",
+    "guest-view-larger": "Groter maken",
+    "guest-view-smaller": "Kleiner maken",
+    "guest-view-you": "Jij",
+    "guest-view-named-screen": "Scherm van {name}",
+    "guest-view-your-screen": "Jouw scherm",
+    "guest-view-shared-screen": "Gedeeld scherm"
   },
   "titles": {
     "studio-director-controls": "Open de regisseursbediening om OBS Virtual Camera te delen",

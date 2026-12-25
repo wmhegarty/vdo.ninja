@@ -489,7 +489,15 @@
     "guest-audio-mode": "何を配信しますか？",
     "guest-audio-voice": "声",
     "guest-audio-music": "音楽・楽器",
-    "guest-audio-music-hint": "エコー除去がオフになるため、ヘッドホンを使ってください。音が片側からしか聞こえない場合は「Mono」にチェックを入れてください。"
+    "guest-audio-music-hint": "エコー除去がオフになるため、ヘッドホンを使ってください。音が片側からしか聞こえない場合は「Mono」にチェックを入れてください。",
+    "guest-view-everyone": "全員",
+    "guest-view-speaker": "話者",
+    "guest-view-larger": "大きく表示",
+    "guest-view-smaller": "小さく表示",
+    "guest-view-you": "あなた",
+    "guest-view-named-screen": "{name}の画面",
+    "guest-view-your-screen": "あなたの画面",
+    "guest-view-shared-screen": "共有画面"
   },
   "titles": {
     "studio-director-controls": "ディレクターコントロールを開いて OBS Virtual Camera を共有",

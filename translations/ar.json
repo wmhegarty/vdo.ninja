@@ -489,7 +489,15 @@
     "guest-audio-mode": "ماذا ستشارك؟",
     "guest-audio-voice": "الصوت البشري",
     "guest-audio-music": "موسيقى أو آلة موسيقية",
-    "guest-audio-music-hint": "استخدم سماعات الرأس لأن إلغاء الصدى متوقف. حدّد Mono إذا كان الصوت يصدر من جهة واحدة فقط."
+    "guest-audio-music-hint": "استخدم سماعات الرأس لأن إلغاء الصدى متوقف. حدّد Mono إذا كان الصوت يصدر من جهة واحدة فقط.",
+    "guest-view-everyone": "الجميع",
+    "guest-view-speaker": "المتحدث",
+    "guest-view-larger": "تكبير",
+    "guest-view-smaller": "تصغير",
+    "guest-view-you": "أنت",
+    "guest-view-named-screen": "شاشة {name}",
+    "guest-view-your-screen": "شاشتك",
+    "guest-view-shared-screen": "شاشة مشتركة"
   },
   "titles": {
     "studio-director-controls": "افتح عناصر تحكم المخرج لمشاركة OBS Virtual Camera",

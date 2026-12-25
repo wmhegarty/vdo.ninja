@@ -489,7 +489,15 @@
     "guest-audio-mode": "Zer partekatuko duzu?",
     "guest-audio-voice": "Ahotsa",
     "guest-audio-music": "Musika edo tresna",
-    "guest-audio-music-hint": "Jantzi entzungailuak, oihartzun-ezabaketa desaktibatuta baitago. Markatu Mono soinua alde bakarretik entzuten bada."
+    "guest-audio-music-hint": "Jantzi entzungailuak, oihartzun-ezabaketa desaktibatuta baitago. Markatu Mono soinua alde bakarretik entzuten bada.",
+    "guest-view-everyone": "Guztiak",
+    "guest-view-speaker": "Hizlaria",
+    "guest-view-larger": "Handitu",
+    "guest-view-smaller": "Txikitu",
+    "guest-view-you": "Zu",
+    "guest-view-named-screen": "Pantaila: {name}",
+    "guest-view-your-screen": "Zure pantaila",
+    "guest-view-shared-screen": "Partekatutako pantaila"
   },
   "titles": {
     "studio-director-controls": "Ireki zuzendariaren kontrolak OBS Virtual Camera partekatzeko",

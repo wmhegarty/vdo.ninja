@@ -489,7 +489,15 @@
     "guest-audio-mode": "您要分享什么？",
     "guest-audio-voice": "人声",
     "guest-audio-music": "音乐或乐器",
-    "guest-audio-music-hint": "回声消除已关闭，请佩戴耳机。如果只有一侧有声音，请勾选 Mono。"
+    "guest-audio-music-hint": "回声消除已关闭，请佩戴耳机。如果只有一侧有声音，请勾选 Mono。",
+    "guest-view-everyone": "所有人",
+    "guest-view-speaker": "发言人",
+    "guest-view-larger": "放大",
+    "guest-view-smaller": "缩小",
+    "guest-view-you": "你",
+    "guest-view-named-screen": "{name} 的屏幕",
+    "guest-view-your-screen": "你的屏幕",
+    "guest-view-shared-screen": "共享的屏幕"
   },
   "titles": {
     "studio-director-controls": "打开导播控制以共享 OBS Virtual Camera",

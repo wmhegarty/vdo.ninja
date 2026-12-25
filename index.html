@@ -48,8 +48,8 @@
 		
 		<meta name="msapplication-TileColor" content="#da532c" />
 		<meta name="theme-color" content="#0f131d" />
-		<link rel="stylesheet" href="./main.css?ver=4083" />
-		<link rel="stylesheet" href="./guest-join.css?ver=5" />
+		<link rel="stylesheet" href="./main.css?ver=4084" />
+		<link rel="stylesheet" href="./guest-join.css?ver=7" />
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -197,6 +197,10 @@
 			<div class="resizer"></div>
 		</div>
 		<div id="activeShares"></div>
+		<div id="guestView" class="hidden" role="group">
+			<button type="button" id="guestViewEveryone" aria-pressed="true" onclick="setGuestView('everyone');" data-translate="guest-view-everyone">Everyone</button>
+			<button type="button" id="guestViewSpeaker" aria-pressed="false" onclick="setGuestView('speaker');" data-translate="guest-view-speaker">Speaker</button>
+		</div>
 		<div id="controlButtons" class="hidden">
 			<div class="controlPositioning">
                 <div id="subControlButtons">
@@ -3655,8 +3659,8 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14297" onerror="retryStartupOnBackup()"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1130" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14300" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1132" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.
 			function showStartupError(error) {

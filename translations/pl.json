@@ -489,7 +489,15 @@
     "guest-audio-mode": "Co chcesz udostępnić?",
     "guest-audio-voice": "Głos",
     "guest-audio-music": "Muzyka lub instrument",
-    "guest-audio-music-hint": "Załóż słuchawki, ponieważ usuwanie echa jest wyłączone. Zaznacz „Mono”, jeśli dźwięk słychać tylko z jednej strony."
+    "guest-audio-music-hint": "Załóż słuchawki, ponieważ usuwanie echa jest wyłączone. Zaznacz „Mono”, jeśli dźwięk słychać tylko z jednej strony.",
+    "guest-view-everyone": "Wszyscy",
+    "guest-view-speaker": "Mówca",
+    "guest-view-larger": "Powiększ",
+    "guest-view-smaller": "Pomniejsz",
+    "guest-view-you": "Ty",
+    "guest-view-named-screen": "Ekran: {name}",
+    "guest-view-your-screen": "Twój ekran",
+    "guest-view-shared-screen": "Udostępniony ekran"
   },
   "titles": {
     "studio-director-controls": "Otwórz panel prowadzącego, aby udostępnić OBS Virtual Camera",

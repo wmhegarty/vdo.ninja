@@ -489,7 +489,15 @@
     "guest-audio-mode": "Что вы будете передавать?",
     "guest-audio-voice": "Голос",
     "guest-audio-music": "Музыка или инструмент",
-    "guest-audio-music-hint": "Наденьте наушники: подавление эха отключено. Отметьте Mono, если звук слышен только с одной стороны."
+    "guest-audio-music-hint": "Наденьте наушники: подавление эха отключено. Отметьте Mono, если звук слышен только с одной стороны.",
+    "guest-view-everyone": "Все",
+    "guest-view-speaker": "Говорящий",
+    "guest-view-larger": "Увеличить",
+    "guest-view-smaller": "Уменьшить",
+    "guest-view-you": "Вы",
+    "guest-view-named-screen": "Экран: {name}",
+    "guest-view-your-screen": "Ваш экран",
+    "guest-view-shared-screen": "Общий экран"
   },
   "titles": {
     "studio-director-controls": "Открыть управление режиссёра, чтобы поделиться OBS Virtual Camera",

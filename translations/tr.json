@@ -482,7 +482,15 @@
     "guest-audio-mode": "Ne paylaşacaksınız?",
     "guest-audio-voice": "Konuşma",
     "guest-audio-music": "Müzik veya enstrüman",
-    "guest-audio-music-hint": "Yankı engelleme kapalı olduğu için kulaklık takın. Ses yalnızca bir taraftan geliyorsa Mono'yu işaretleyin."
+    "guest-audio-music-hint": "Yankı engelleme kapalı olduğu için kulaklık takın. Ses yalnızca bir taraftan geliyorsa Mono'yu işaretleyin.",
+    "guest-view-everyone": "Herkes",
+    "guest-view-speaker": "Konuşmacı",
+    "guest-view-larger": "Büyüt",
+    "guest-view-smaller": "Küçült",
+    "guest-view-you": "Siz",
+    "guest-view-named-screen": "Ekran: {name}",
+    "guest-view-your-screen": "Ekranınız",
+    "guest-view-shared-screen": "Paylaşılan ekran"
   },
   "titles": {
     "studio-director-controls": "OBS Virtual Camera paylaşmak için yönetmen kontrollerini aç",

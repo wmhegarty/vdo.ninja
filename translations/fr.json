@@ -659,7 +659,15 @@
     "guest-audio-mode": "Que partagez-vous ?",
     "guest-audio-voice": "Voix",
     "guest-audio-music": "Musique ou instrument",
-    "guest-audio-music-hint": "Portez un casque, car l'annulation d'écho est désactivée. Cochez « Mono » si le son n'est présent que d'un côté."
+    "guest-audio-music-hint": "Portez un casque, car l'annulation d'écho est désactivée. Cochez « Mono » si le son n'est présent que d'un côté.",
+    "guest-view-everyone": "Tous",
+    "guest-view-speaker": "Intervenant",
+    "guest-view-larger": "Agrandir",
+    "guest-view-smaller": "Réduire",
+    "guest-view-you": "Vous",
+    "guest-view-named-screen": "Écran de {name}",
+    "guest-view-your-screen": "Votre écran",
+    "guest-view-shared-screen": "Écran partagé"
   },
   "titles": {
     "studio-director-controls": "Ouvrir les commandes du réalisateur pour partager OBS Virtual Camera",

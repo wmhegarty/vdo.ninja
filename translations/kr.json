@@ -482,7 +482,15 @@
     "guest-audio-mode": "무엇을 공유하시나요?",
     "guest-audio-voice": "음성",
     "guest-audio-music": "음악 또는 악기",
-    "guest-audio-music-hint": "에코 제거가 꺼져 있으니 헤드폰을 착용하세요. 소리가 한쪽에서만 들리면 Mono를 선택하세요."
+    "guest-audio-music-hint": "에코 제거가 꺼져 있으니 헤드폰을 착용하세요. 소리가 한쪽에서만 들리면 Mono를 선택하세요.",
+    "guest-view-everyone": "모두",
+    "guest-view-speaker": "발표자",
+    "guest-view-larger": "크게 보기",
+    "guest-view-smaller": "작게 보기",
+    "guest-view-you": "나",
+    "guest-view-named-screen": "{name}의 화면",
+    "guest-view-your-screen": "내 화면",
+    "guest-view-shared-screen": "공유 화면"
   },
   "titles": {
     "studio-director-controls": "디렉터 컨트롤을 열어 OBS Virtual Camera 공유",

@@ -482,7 +482,15 @@
     "guest-audio-mode": "Що ви передаватимете?",
     "guest-audio-voice": "Голос",
     "guest-audio-music": "Музика або інструмент",
-    "guest-audio-music-hint": "Одягніть навушники: придушення відлуння вимкнено. Позначте Mono, якщо звук чути лише з одного боку."
+    "guest-audio-music-hint": "Одягніть навушники: придушення відлуння вимкнено. Позначте Mono, якщо звук чути лише з одного боку.",
+    "guest-view-everyone": "Усі",
+    "guest-view-speaker": "Доповідач",
+    "guest-view-larger": "Збільшити",
+    "guest-view-smaller": "Зменшити",
+    "guest-view-you": "Ви",
+    "guest-view-named-screen": "Екран: {name}",
+    "guest-view-your-screen": "Ваш екран",
+    "guest-view-shared-screen": "Спільний екран"
   },
   "titles": {
     "studio-director-controls": "Відкрити керування режисера, щоб поділитися OBS Virtual Camera",

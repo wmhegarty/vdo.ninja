@@ -482,7 +482,15 @@
     "guest-audio-mode": "आप क्या साझा कर रहे हैं?",
     "guest-audio-voice": "आवाज़",
     "guest-audio-music": "संगीत या वाद्ययंत्र",
-    "guest-audio-music-hint": "हेडफ़ोन पहनें, क्योंकि इको कैंसलेशन बंद है। अगर आवाज़ सिर्फ़ एक तरफ़ आ रही है, तो Mono चुनें।"
+    "guest-audio-music-hint": "हेडफ़ोन पहनें, क्योंकि इको कैंसलेशन बंद है। अगर आवाज़ सिर्फ़ एक तरफ़ आ रही है, तो Mono चुनें।",
+    "guest-view-everyone": "सभी",
+    "guest-view-speaker": "वक्ता",
+    "guest-view-larger": "बड़ा करें",
+    "guest-view-smaller": "छोटा करें",
+    "guest-view-you": "आप",
+    "guest-view-named-screen": "{name} की स्क्रीन",
+    "guest-view-your-screen": "आपकी स्क्रीन",
+    "guest-view-shared-screen": "साझा स्क्रीन"
   },
   "titles": {
     "studio-director-controls": "OBS Virtual Camera शेयर करने के लिए डायरेक्टर कंट्रोल्स खोलें",

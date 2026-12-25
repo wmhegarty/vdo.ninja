@@ -659,7 +659,15 @@
     "guest-audio-mode": "Was möchtest du übertragen?",
     "guest-audio-voice": "Stimme",
     "guest-audio-music": "Musik oder Instrument",
-    "guest-audio-music-hint": "Trage Kopfhörer, denn die Echounterdrückung ist aus. Wähle „Mono“, wenn der Ton nur auf einer Seite zu hören ist."
+    "guest-audio-music-hint": "Trage Kopfhörer, denn die Echounterdrückung ist aus. Wähle „Mono“, wenn der Ton nur auf einer Seite zu hören ist.",
+    "guest-view-everyone": "Alle",
+    "guest-view-speaker": "Sprecher",
+    "guest-view-larger": "Vergrößern",
+    "guest-view-smaller": "Verkleinern",
+    "guest-view-you": "Du",
+    "guest-view-named-screen": "Bildschirm von {name}",
+    "guest-view-your-screen": "Dein Bildschirm",
+    "guest-view-shared-screen": "Geteilter Bildschirm"
   },
   "titles": {
     "studio-director-controls": "Gastgeber-Steuerung öffnen, um OBS Virtual Camera zu teilen",

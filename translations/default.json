@@ -490,7 +490,15 @@
     "guest-audio-mode": "What are you sharing?",
     "guest-audio-voice": "Voice",
     "guest-audio-music": "Music or instrument",
-    "guest-audio-music-hint": "Wear headphones, because echo cancellation is off. Tick Mono if your sound is only on one side."
+    "guest-audio-music-hint": "Wear headphones, because echo cancellation is off. Tick Mono if your sound is only on one side.",
+    "guest-view-everyone": "Everyone",
+    "guest-view-speaker": "Speaker",
+    "guest-view-larger": "Make larger",
+    "guest-view-smaller": "Make smaller",
+    "guest-view-you": "You",
+    "guest-view-named-screen": "{name}'s screen",
+    "guest-view-your-screen": "Your screen",
+    "guest-view-shared-screen": "Shared screen"
   },
   "titles": {
     "switch-this-guest-s-camera-and-microphone-between-direct-connections-and-meshcast": "Switch this guest's camera and microphone between direct connections and Meshcast",

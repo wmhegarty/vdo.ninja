@@ -299,6 +299,10 @@
 .guest-join #add_camera_inner button {
 	box-shadow: none;
 }
+/* Safari on phones draws its own player controls, mirrored with the picture. */
+.guest-join #guestJoinVideo video::-webkit-media-controls {
+	display: none !important;
+}
 .guest-join #guestJoinMeter {
 	display: flex;
 	align-items: center;
@@ -349,6 +353,7 @@
 }
 .guest-join #guestJoinName,
 .guest-join #add_camera_inner select {
+	color-scheme: dark;
 	display: block;
 	width: 100%;
 	max-width: none;
@@ -702,5 +707,157 @@
 	.guest-join #container-3a .close {
 		padding-left: 0;
 		text-align: center;
+	}
+}
+
+/* In the call: even tiles, names, an outline for whoever is talking, and a switch between views. */
+.guest-tile {
+	overflow: hidden;
+	border-radius: 10px;
+	background-color: var(--gj-raised) !important;
+	cursor: pointer;
+}
+.guest-tile::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 5;
+	border: 3px solid transparent;
+	border-radius: 10px;
+	pointer-events: none;
+	transition: border-color 0.15s;
+}
+.guest-tile.guest-speaking::after {
+	border-color: var(--gj-orange-light);
+}
+.guest-name {
+	display: none;
+}
+.guest-names .guest-tile .video-label,
+.guest-name:empty {
+	display: none !important;
+}
+.guest-tile .guest-name {
+	display: block;
+	position: absolute;
+	z-index: 4;
+	pointer-events: none;
+	bottom: 8px;
+	left: 8px;
+	max-width: calc(100% - 16px);
+	box-sizing: border-box;
+	padding: 3px 8px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: rgba(9, 9, 12, 0.72);
+	color: var(--gj-text);
+	font: 500 13px/1.4 var(--gj-font) !important;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.guest-join .guest-tile video {
+	background-image: none !important;
+}
+.guest-join .guest-tile .video-meter {
+	display: none !important; /* the outline shows who is talking */
+}
+/* Safari and Chrome otherwise draw an audio player over anyone without a camera. */
+.guest-tile video::-webkit-media-controls {
+	display: none !important;
+}
+/* Keep names and buttons in the corners of the tile, not of the picture inside it. */
+.guest-fit > .holder {
+	top: 0 !important;
+	left: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+}
+.guest-join .guest-tile .video-mute-state {
+	top: 8px;
+	right: auto;
+	left: 8px;
+}
+.guest-no-video video {
+	opacity: 0 !important;
+}
+.guest-no-video::before {
+	content: attr(data-initial);
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	background: var(--gj-line);
+	color: var(--gj-text);
+	font: 600 28px/64px var(--gj-font);
+	text-align: center;
+	transform: translate(-50%, -50%);
+}
+.guest-tile .fullwindowButton {
+	display: block !important;
+	top: 8px;
+	right: 8px;
+	width: 28px;
+	height: 28px;
+	opacity: 0 !important;
+}
+.guest-tile .fullwindowButtonimg {
+	width: 28px;
+}
+.guest-tile:hover .fullwindowButton,
+.guest-tile .fullwindowButton:focus,
+.guest-pinned .fullwindowButton {
+	opacity: 1 !important;
+}
+#guestView {
+	position: fixed;
+	bottom: 14px;
+	left: 14px;
+	z-index: 4;
+	display: flex;
+	padding: 3px;
+	border: 1px solid var(--gj-line);
+	border-radius: 10px;
+	background: var(--gj-surface);
+}
+#guestView.hidden {
+	display: none;
+}
+#guestView button {
+	min-height: 36px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--gj-soft);
+	font: 500 14px/1 var(--gj-font);
+	cursor: pointer;
+}
+#guestView button[aria-pressed="true"] {
+	background: var(--gj-text);
+	color: var(--gj-bg);
+}
+#guestView button:focus-visible,
+.guest-tile .fullwindowButton:focus-visible {
+	outline: 2px solid var(--gj-orange-light);
+	outline-offset: 2px;
+}
+@media only screen and (max-width: 699px) {
+	#guestView {
+		top: 8px;
+		bottom: auto;
+		left: 50%;
+		transform: translateX(-50%);
+	}
+}
+@media only screen and (max-height: 500px) and (min-width: 700px) {
+	#guestView {
+		bottom: 8px;
 	}
 }

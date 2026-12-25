@@ -8024,14 +8024,18 @@ function updateMixerRun(e = false) {
 				playarea.style.left = "0";
 			}
 
-			var h = window.innerHeight - hi;
-			if (session.dedicatedControlBarSpace || window.innerHeight <= 700) {
+			var callHeight = getCallHeight();
+			var h = callHeight - hi;
+			if (session.dedicatedControlBarSpace || session.guestJoin || callHeight <= 700) {
 				// # This needs to be reviewed.
 				if (session.dedicatedControlBarSpace !== false) {
 					let controlBar = document.getElementById("subControlButtons");
 					if (controlBar && !session.overlayControls) {
 						if (!controlBar.yOffset || controlBar.yOffset > -10) {
-							h = window.innerHeight - hi - controlBar.offsetHeight;
+							h = callHeight - hi - controlBar.offsetHeight;
+							if (session.guestJoin) {
+								h -= 16; // the controls sit just above the bottom edge
+							}
 						}
 					}
 				}
@@ -9143,7 +9147,15 @@ function updateMixerRun(e = false) {
 		effectiveScreenshareStyle = 2;
 	}
 
-	if (!session.notifyScreenShare && session.scene !== false) {
+	var guestLayout = false;
+	if (session.guestJoin) {
+		guestLayout = !soloVideo && !session.layout && !session.rows && !session.slots && mediaPool.length > 1;
+		getById("guestView").classList.toggle("hidden", !guestLayout);
+	}
+
+	if (guestLayout) {
+		customLayout = guestCallLayout(mediaPool, w, h, sssid);
+	} else if (!session.notifyScreenShare && session.scene !== false) {
 		// this is a scene, so lets assume &smallshare will disable larger screen shares since there is no one to screen share.
 	} else if (sssid && effectiveScreenshareStyle && allowScreenshareAutoLayout) {
 		customLayout = {};
@@ -10966,6 +10978,9 @@ function updateMixerRun(e = false) {
 							container.style.backgroundColor = null;
 							button.style.opacity = "10%";
 						};
+						if (session.guestJoin) {
+							setupGuestTile(vid, container, button, guestLayout);
+						}
 					} else if (vid.id === "videosource" && miniPreview && soloVideo == true && !session.infocusForceMode) {
 						if (!holder.button) {
 							var button = document.createElement("div");
@@ -58130,6 +58145,11 @@ function setupGuestJoin() {
 	// Rearranges the existing room-guest controls; their IDs and handlers are unchanged.
 	session.guestJoin = true;
 	document.body.classList.add("guest-join");
+	if (!urlParams.has("showlabels") && !urlParams.has("showlabel") && !urlParams.has("sl")) {
+		session.showlabels = true;
+		session.guestNames = true; // a link with its own label style keeps it
+		document.body.classList.add("guest-names");
+	}
 	["guestJoinTop", "guestJoinPlaceholder", "guestJoinIntro", "guestJoinFooter", "guestJoinPreview", "guestJoinSetup", "guestJoinMore"].forEach(function (id) {
 		getById(id).classList.remove("hidden");
 	});
@@ -58218,6 +58238,270 @@ function setGuestAudioMode(mode) {
 	grabAudio("#audioSource");
 }
 
+// Guest call view: everyone stays on screen, and each guest picks who is large on their own device.
+
+var callSizeKept = false;
+var keyboardClosing = false;
+
+function getCallHeight() {
+	// An on-screen keyboard shrinks the window. Leave the videos as they are and let the keyboard cover them.
+	var active = document.activeElement;
+	var typing = active && active.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button])");
+	if (session.mobile && (typing || keyboardClosing) && callSizeKept && callSizeKept.width === window.innerWidth) {
+		return callSizeKept.height;
+	}
+	callSizeKept = { width: window.innerWidth, height: window.innerHeight };
+	return window.innerHeight;
+}
+
+function setupKeyboardRefit() {
+	// Safari can finish closing the keyboard without a last window resize, so fit the videos again once it has gone.
+	var keyboardTimer = null;
+	var refitVideos = function () {
+		clearTimeout(keyboardTimer);
+		keyboardTimer = setTimeout(function () {
+			keyboardClosing = false;
+			// Before joining there is no layout to fit, and a pinch zoom must not change it.
+			if (window.onresize !== updateMixer || (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01)) {
+				return;
+			}
+			updateMixer();
+		}, 500);
+	};
+	if (window.visualViewport) {
+		window.visualViewport.addEventListener("resize", refitVideos);
+	}
+	document.addEventListener("focusout", function () {
+		keyboardClosing = true;
+		refitVideos();
+	});
+}
+
+function guestPersonName(UUID) {
+	var name = session.label;
+	if (UUID) {
+		name = session.rpcs[UUID] && session.rpcs[UUID].label;
+		if (!name && session.directorList.indexOf(UUID) >= 0) {
+			return getTranslation("director");
+		}
+	}
+	// A label can be escaped each time it is passed on, so undo that. The result is only ever shown as plain text.
+	return (name || "").replace(/&(amp;)+/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
+}
+
+function guestTileName(vid) {
+	var UUID = vid.dataset.UUID;
+	if (!isScreenShareVideoElement(vid)) {
+		return guestPersonName(UUID) || (UUID ? "" : getTranslation("guest-view-you"));
+	}
+	if (!UUID) {
+		return getTranslation("guest-view-your-screen");
+	}
+	// A shared screen has its own connection, which points back to the person sharing it.
+	var name = guestPersonName((session.rpcs[UUID] && session.rpcs[UUID].realUUID) || UUID);
+	if (!name) {
+		return getTranslation("guest-view-shared-screen");
+	}
+	return getTranslation("guest-view-named-screen").replace("{name}", function () {
+		return name;
+	});
+}
+
+function placeGuestTiles(layout, tiles, area, w, h) {
+	// Use the number of columns that gives the largest tiles, with a short last row centred.
+	var best = { size: 0 };
+	for (var cols = 1; cols <= tiles.length; cols++) {
+		var rows = Math.ceil(tiles.length / cols);
+		var width = Math.min(area.w / cols, ((area.h / rows) * 16) / 9);
+		var height = Math.min(area.h / rows, width);
+		if (width * height > best.size) {
+			best = { size: width * height, cols: cols, rows: rows, width: width, height: height };
+		}
+	}
+	var gap = 6;
+	for (var i = 0; best.size && i < tiles.length; i++) {
+		var row = Math.floor(i / best.cols);
+		var inRow = Math.min(best.cols, tiles.length - row * best.cols);
+		var left = area.x + (area.w - inRow * best.width) / 2 + (i % best.cols) * best.width;
+		var top = area.y + (area.h - best.rows * best.height) / 2 + row * best.height;
+		var tileWidth = Math.max(best.width - gap, 1);
+		var tileHeight = Math.max(best.height - gap, 1);
+
+		// Fill the tile only when at least half of the picture stays visible, and never crop a shared screen.
+		var videoWidth = tiles[i].nodeName === "VIDEO" ? getIncomingVideoWidth(tiles[i]) : 0;
+		var ratio = videoWidth && tiles[i].videoHeight ? videoWidth / tiles[i].videoHeight / (tileWidth / tileHeight) : 0;
+		var fill = Math.min(ratio, 1 / ratio) >= 0.5 && !isScreenShareVideoElement(tiles[i]);
+
+		layout[tiles[i].dataset.sid] = {
+			x: (100 * (left + gap / 2)) / w,
+			y: (100 * (top + gap / 2)) / h,
+			w: (100 * tileWidth) / w,
+			h: (100 * tileHeight) / h,
+			c: fill
+		};
+	}
+}
+
+function guestCallLayout(mediaPool, w, h, sharedSid) {
+	if (!session.guestSpeakerTimer) {
+		session.guestSpeakerTimer = setInterval(updateGuestSpeakers, 200); // runs until the page closes
+	}
+	var tiles = [];
+	var own = [];
+	var shown = {};
+	mediaPool.forEach(function (vid) {
+		shown[vid.dataset.sid] = true;
+		if (vid.dataset.UUID) {
+			tiles.push(vid);
+		} else {
+			own.push(vid);
+		}
+	});
+	tiles = tiles.concat(own); // show yourself last
+
+	var large = false;
+	if (session.guestPinned && shown[session.guestPinned]) {
+		large = session.guestPinned;
+	} else if (sharedSid && shown[sharedSid]) {
+		large = sharedSid;
+	} else if (session.guestView === "speaker") {
+		large = shown[session.guestSpeaker] ? session.guestSpeaker : tiles[0].dataset.sid;
+	}
+	updateGuestViewButtons();
+
+	var layout = {};
+	// On a narrow screen the view switch has its own row; on a wide one it sits beside the controls.
+	var top = window.innerWidth < 700 ? Math.min(getById("guestView").offsetHeight + 16, h / 4) : 0;
+	var main = { x: 0, y: top, w: w, h: h - top };
+	if (!large) {
+		placeGuestTiles(layout, tiles, main, w, h);
+		return layout;
+	}
+
+	var others = tiles.filter(function (vid) {
+		return vid.dataset.sid !== large;
+	});
+	if (w >= h) {
+		var side = Math.min(w * 0.22, 280);
+		main.w -= side;
+		placeGuestTiles(layout, others, { x: main.w, y: top, w: side, h: main.h }, w, h);
+	} else {
+		var strip = main.h * (others.length > 4 ? 0.34 : 0.24);
+		main.h -= strip;
+		placeGuestTiles(layout, others, { x: 0, y: top + main.h, w: w, h: strip }, w, h);
+	}
+	layout[large] = {
+		x: 300 / w,
+		y: (100 * (top + 3)) / h,
+		w: (100 * (main.w - 6)) / w,
+		h: (100 * (main.h - 6)) / h,
+		c: false
+	};
+	return layout;
+}
+
+function setupGuestTile(vid, container, button, guestLayout) {
+	container.classList.toggle("guest-tile", guestLayout);
+	if (!guestLayout) {
+		container.onclick = null;
+		return;
+	}
+	var isLarge = session.guestPinned === vid.dataset.sid;
+	var peer = session.rpcs[vid.dataset.UUID];
+	var name = guestTileName(vid);
+	container.classList.toggle("guest-pinned", isLarge);
+	container.classList.toggle("guest-fit", !vid.rotated); // a rotated video needs the size the mixer gave it
+	container.classList.toggle("guest-no-video", !!peer && vid === peer.videoElement && !!vid.srcObject && (peer.videoMuted || !vid.srcObject.getVideoTracks().length));
+	container.dataset.initial = name.charAt(0).toUpperCase();
+	if (session.guestNames) {
+		if (!container.guestName) {
+			container.guestName = document.createElement("span");
+			container.guestName.className = "guest-name";
+			container.appendChild(container.guestName);
+		}
+		container.guestName.textContent = name;
+	}
+
+	// Clicking the corner button or anywhere else on the tile does the same thing, so the button's click bubbles.
+	vid.onclick = null;
+	button.onclick = null;
+	button.innerHTML = "<img src='./media/" + (isLarge ? "sd" : "hd") + ".svg' class='fullwindowButtonimg' aria-hidden='true' />";
+	button.title = getTranslation(isLarge ? "guest-view-smaller" : "guest-view-larger");
+	button.setAttribute("role", "button");
+	button.setAttribute("aria-label", name ? button.title + ": " + name : button.title);
+	button.tabIndex = 0;
+	button.onkeydown = button.onkeyup = function (event) {
+		enterPressedClick(event, this);
+	};
+	container.onclick = function () {
+		session.guestPinned = session.guestPinned === vid.dataset.sid ? false : vid.dataset.sid;
+		updateMixer();
+	};
+}
+
+function setGuestView(view) {
+	session.guestView = view;
+	session.guestPinned = false;
+	updateMixer();
+}
+
+function updateGuestViewButtons() {
+	getById("guestViewEveryone").setAttribute("aria-pressed", !session.guestPinned && session.guestView !== "speaker");
+	getById("guestViewSpeaker").setAttribute("aria-pressed", !session.guestPinned && session.guestView === "speaker");
+}
+
+function getGuestLevel(peer) {
+	// The browser reports this level itself, so it also works on phones, which do not run the audio meters.
+	var level = 0;
+	var receivers = peer.getReceivers ? peer.getReceivers() : [];
+	receivers.forEach(function (receiver) {
+		if (!receiver.track || receiver.track.kind !== "audio" || !receiver.getSynchronizationSources) {
+			return;
+		}
+		receiver.getSynchronizationSources().forEach(function (source) {
+			if (source.timestamp !== receiver.guestLevelAt) {
+				receiver.guestLevelAt = source.timestamp; // the last level is kept after the sound stops
+				level = Math.max(level, source.audioLevel || 0);
+			}
+		});
+	});
+	return level;
+}
+
+function updateGuestSpeakers() {
+	var now = Date.now();
+	var next = false;
+	var currentTalking = false;
+	for (var UUID in session.rpcs) {
+		var peer = session.rpcs[UUID];
+		if (getGuestLevel(peer) > 0.02) {
+			peer.guestTalkingSince = peer.guestTalkingSince || now;
+			peer.guestHeardAt = now;
+		} else if (peer.guestTalkingSince && now - peer.guestHeardAt > 800) {
+			peer.guestTalkingSince = false;
+		}
+		[peer.videoElement, peer.canvas, peer.imageElement].forEach(function (ele) {
+			if (ele && ele.container) {
+				ele.container.classList.toggle("guest-speaking", !!peer.guestTalkingSince);
+			}
+		});
+		if (!peer.guestTalkingSince) {
+			continue;
+		}
+		if (peer.streamID === session.guestSpeaker) {
+			currentTalking = true;
+		} else if (now - peer.guestTalkingSince > 600 && (!next || peer.guestTalkingSince < next.guestTalkingSince)) {
+			next = peer; // whoever has been talking longest, so a cough does not take over
+		}
+	}
+	if (!currentTalking && next) {
+		session.guestSpeaker = next.streamID;
+		if (session.guestView === "speaker") {
+			updateMixer();
+		}
+	}
+}
+
 function toggleGuestJoinOptions() {
 	var hidden = getById("guestJoinOptions").classList.toggle("hidden");
 	getById("guestJoinMore").setAttribute("aria-expanded", !hidden);
@@ -58227,7 +58511,8 @@ function focusPreviewStart() {
 	// A late device update must not move focus away from a control or a warning.
 	var active = document.activeElement;
 	if (active === document.body || active.id === "main" || active.id === "container-3" || active.id === "container-3a") {
-		getById("gowebcam").focus();
+		// On a phone, scrolling to the button would push the camera preview off the screen.
+		getById("gowebcam").focus({preventScroll: !!(session.guestJoin && session.mobile)});
 	}
 }
 

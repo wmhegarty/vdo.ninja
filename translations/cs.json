@@ -489,7 +489,15 @@
     "guest-audio-mode": "Co budete sdílet?",
     "guest-audio-voice": "Hlas",
     "guest-audio-music": "Hudba nebo nástroj",
-    "guest-audio-music-hint": "Použijte sluchátka, protože potlačení ozvěny je vypnuté. Zaškrtněte Mono, pokud je zvuk slyšet jen na jedné straně."
+    "guest-audio-music-hint": "Použijte sluchátka, protože potlačení ozvěny je vypnuté. Zaškrtněte Mono, pokud je zvuk slyšet jen na jedné straně.",
+    "guest-view-everyone": "Všichni",
+    "guest-view-speaker": "Mluvčí",
+    "guest-view-larger": "Zvětšit",
+    "guest-view-smaller": "Zmenšit",
+    "guest-view-you": "Vy",
+    "guest-view-named-screen": "Obrazovka: {name}",
+    "guest-view-your-screen": "Vaše obrazovka",
+    "guest-view-shared-screen": "Sdílená obrazovka"
   },
   "titles": {
     "studio-director-controls": "Otevřít ovládání režiséra pro sdílení OBS Virtual Camera",

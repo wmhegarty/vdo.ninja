@@ -11304,3 +11304,14 @@ video.viewchroma-source-hidden {
 }
 
 .tipAmountBtn.selected, .tipConfirmBtn { color: #1a1a2e; }
+
+/* iOS zooms the page when a field with text under 16px gets focus, and leaves the call enlarged after the panel closes. */
+@supports (-webkit-touch-callout: none) {
+	#chatModule #chatInput,
+	#popupSelector select,
+	#popupSelector input,
+	#popupSelector textarea,
+	.largeTextEntry {
+		font-size: 16px !important;
+	}
+}

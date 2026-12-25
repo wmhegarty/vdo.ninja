@@ -1405,6 +1405,9 @@ async function main() {
 			getById("SafariWarning").classList.remove("hidden");
 		}
 	}
+	if (session.mobile) {
+		setupKeyboardRefit();
+	}
 
 	if (urlParams.has("broadcasttransfer") || urlParams.has("bct")) {
 		log("Broadcast transfer flag set");
