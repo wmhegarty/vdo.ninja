@@ -3567,6 +3567,22 @@
 			// turn.credential = "justtesting";
 			// turn.urls = ["turn:turn2.obs.ninja:443"]; 
 			// session.configuration.iceServers.push(turn);
+			// Uses the site's own TURN server if it answers at ./turn-credentials with [username, password, url, ...].
+			// Otherwise, as on a local copy, the default servers are used.
+			try {
+				var turnRequest = new XMLHttpRequest();
+				turnRequest.open("GET", "./turn-credentials", false); // main.js applies &turn and &relay next, so wait for the answer
+				turnRequest.send();
+				if (turnRequest.status === 200) {
+					var turnDetails = JSON.parse(turnRequest.responseText);
+					session.configuration = {
+						iceServers: session.stunServers.concat([{ username: turnDetails[0], credential: turnDetails[1], urls: turnDetails.slice(2) }]),
+						sdpSemantics: session.sdpSemantics
+					};
+				}
+			} catch (e) {
+				console.log("No TURN server from this site");
+			}
 			/////////////// ------------ END OF TURN SETUP SECTION -------
 			
 			
