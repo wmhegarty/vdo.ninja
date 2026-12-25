@@ -1,3 +1,16 @@
+> ## About this version
+>
+> This is a fork of [VDO.Ninja](https://github.com/steveseguin/vdo.ninja) by Steve Seguin, changed for running shows with outside guests. It is not the official version. Everything below this box is from the original.
+>
+> **What is different**
+> - **Guest page:** a simpler page to join from, on computers and phones, with a choice between voice and music.
+> - **Director page:** guests start backstage and you put them on the show. The show layout can be changed during the show, and OBS links are in stereo.
+> - **Your own brand:** the name, logo, colours and font are in one folder. See [brand/README.md](brand/README.md).
+> - **Your own signaling server:** an optional small server with guest approval, which can also require a login to direct. See [signaling/README.md](signaling/README.md).
+>
+> **To try it**, serve this folder with any web server, as described in [install.md](install.md), and open `/?director=YourRoom&password=YourPassword&roomkey=YourSecret&requireapproval`. Without your own signaling server, the pages use VDO.Ninja's public service, which has [its own rules](AGENTS.md#steve-seguins-hosted-infrastructure).
+>
+> The code has the same [licence](LICENCE.md) as VDO.Ninja, the AGPL. If you change it and let others use it, they must be able to get your version of the code.
 
 <img src="https://github.com/user-attachments/assets/8134f167-2ea5-42e8-9450-b7aed322b6b0" width="300" />
 
