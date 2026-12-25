@@ -25002,6 +25002,7 @@ function toggleClock(clock24 = session.clock24) {
 		}, 2000);
 		getById("overlayClockContainer2").classList.remove("hidden");
 	}
+	watchSettingsPanels();
 	return;
 }
 
@@ -42694,6 +42695,8 @@ function fitRoomSettings() {
 	if (!session.director && toggleSettingsState) fitPanel(getById("popupSelector"));
 	fitPanel(getById("ptzControlsModal"));
 	fitPanel(getById("activeShares"));
+	fitPanel(getById("overlayClockContainer"));
+	fitPanel(getById("overlayClockContainer2"));
 	document.querySelectorAll(".countdown-prompt, .transfer-dialog, #alertModal.link-qr").forEach(fitPanel);
 	if (session.director) {
 		if (getById("calendarButton").offsetWidth) {
@@ -42707,7 +42710,7 @@ function fitRoomSettings() {
 
 function watchSettingsPanels() {
 	var room = getById("roomSettings");
-	if (!session.director && !toggleSettingsState && room.style.display === "none" && getById("bufferSettings").style.display === "none" && getById("ptzControlsModal").style.display === "none" && !document.querySelector(".countdown-prompt, .transfer-dialog, #alertModal.link-qr, #activeShares .file-list")) {
+	if (!session.director && !toggleSettingsState && room.style.display === "none" && getById("bufferSettings").style.display === "none" && getById("ptzControlsModal").style.display === "none" && !document.querySelector(".countdown-prompt, .transfer-dialog, #alertModal.link-qr, #activeShares .file-list, #overlayClockContainer:not(.hidden), #overlayClockContainer2:not(.hidden)")) {
 		window.removeEventListener("resize", fitRoomSettings);
 		if (room.resizeObserver) room.resizeObserver.disconnect();
 		return;
@@ -60806,9 +60809,11 @@ function zpadTime(number) {
 }
 function showClock() {
 	getById("overlayClockContainer").classList.remove("hidden");
+	watchSettingsPanels(); // keeps the timer above the toolbar
 }
 function hideClock() {
 	getById("overlayClockContainer").classList.add("hidden");
+	watchSettingsPanels();
 }
 function setClock(initial = false, color = "#000") {
 	if (initial !== false) {

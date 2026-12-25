@@ -984,6 +984,17 @@ button.hint {
 #overlayClock2:empty, #overlayPlaybackTimer:empty{
 	display: none;
 }
+/* The toolbar covers the bottom corner on narrow screens; fitRoomSettings() adds this class. */
+#overlayClockContainer.above-toolbar:not(.top):not(.vmiddle),
+#overlayClockContainer2.above-toolbar:not(.top):not(.vmiddle) {
+	top: var(--room-available);
+	bottom: auto;
+	transform: translateY(-100%);
+}
+#overlayClockContainer:not(.hidden) + #overlayClockContainer2.above-toolbar:not(.top):not(.vmiddle) {
+	right: auto;
+	left: 0;
+}
 #overlayPlaybackTimerContainer {
 	pointer-events: none;
 }
