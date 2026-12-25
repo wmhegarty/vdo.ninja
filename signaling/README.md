@@ -9,7 +9,8 @@ It is not for use with Steve Seguin's hosted services. A site that uses it must 
 ## Rooms that need approval
 
 - A director link with `&requireapproval` locks the room. The lock lasts until 30 days after the director last used it, so guests also wait while the director is away.
-- `&roomkey=` proves who the director is. Always use one with approval. Without it, anyone who knows the room and its password can take the director's place while the director is away.
+- `&roomkey=` proves who the director is. Without logins, a room with approval needs one, because otherwise anyone who knows the room and its password could take the director's place while the director is away.
+- If the director turns approval on for a room that people are already in, those people wait to be let in too.
 - Links with the room key, such as the OBS link the director page makes, skip the approval.
 - A director can move guests straight into another locked room only if both rooms use the same key. Otherwise that room's director is asked first, and the guest stays where they are until then.
 - A guest who loses the connection or reloads can return within two minutes without asking again.

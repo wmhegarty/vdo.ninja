@@ -233,6 +233,18 @@ function enter(client, id, claim) {
 	room.members.add(client);
 }
 
+// Puts someone who is in the room back among those who wait to be let in.
+function sendBack(client, id) {
+	const room = getRoom(id);
+	room.members.delete(client);
+	room.waiting.add(client);
+	client.room = "";
+	client.home = "";
+	client.waitingFor = id;
+	client.askedAt = Date.now();
+	send(client, client.scene ? { request: "joinpending", scene: client.scene } : { request: "joinpending" });
+}
+
 function askDirector(client) {
 	const room = rooms.get(client.waitingFor || client.movingTo);
 	if (!room || !room.director) return;
@@ -257,9 +269,16 @@ function joinRoom(client, data) {
 		const hasKey = !!lock && sameKey(lock.key, key);
 		const wasDirector = !!lock && !!lock.director && lock.director.visitor === client.visitor && lock.director.until > Date.now();
 		const directUntil = wasDirector ? lock.director.until : 0;
-		const mayDirect = LOGIN_URL ? client.signedIn || wasDirector : !lock || !lock.key || hasKey;
+		const mayDirect = LOGIN_URL ? client.signedIn || wasDirector : !lock || hasKey || (!lock.key && !lock.approval);
 
+		if (data.claim === true && !LOGIN_URL && !key && settings.requireApproval === true) {
+			// Without a key or a login, anyone could take the director's place while they are away.
+			tidyRoom(id);
+			send(client, { request: "alert", message: "A room with approval needs a room key. Add &roomkey= and a secret of your own to the director link." });
+			return;
+		}
 		if (data.claim === true && !room.director && mayDirect) {
+			const hadApproval = !!lock && lock.approval;
 			if (LOGIN_URL || key || settings.requireApproval === true) {
 				lock = {
 					key: key,
@@ -276,6 +295,12 @@ function joinRoom(client, data) {
 				lock = null;
 			}
 			client.directUntil = directUntil;
+			if (lock && lock.approval && !hadApproval) {
+				// Nobody decided about the people who are already inside.
+				[...room.members].forEach(member => {
+					if (!sameKey(lock.key, member.key) && !member.signedIn) sendBack(member, id);
+				});
+			}
 			enter(client, id, true);
 			[...room.waiting].forEach(guest => {
 				if (lock && lock.approval && !sameKey(lock.key, guest.key)) askDirector(guest);
@@ -418,11 +443,20 @@ function move(guest, destination) {
 
 // ---- Streams ----
 
+// In a room with approval, a stream name only counts if someone inside uses it. Otherwise anyone
+// outside could take the name of a guest who left, and be shown in their place.
+function maySee(viewer, publisher) {
+	if (publisher.waitingFor) return false;
+	if (publisher.room) return publisher.room === viewer.room;
+	const lock = viewer.room && getLock(viewer.room);
+	return !lock || !lock.approval;
+}
+
 function play(client, data) {
 	const streamID = readId(data.streamID);
 	if (!streamID) return;
 	const publisher = streams.get(streamID);
-	if (!publisher || (publisher.room && publisher.room !== client.room)) {
+	if (!publisher || (publisher !== client && !maySee(client, publisher))) {
 		watchLater(client, streamID);
 		return;
 	}
@@ -433,7 +467,7 @@ function play(client, data) {
 
 function seed(client, data) {
 	const streamID = readId(data.streamID);
-	if (!streamID || client.waitingFor || client.joining) return;
+	if (!streamID || client.waitingFor || client.joining || (client.denied && !client.room)) return;
 	if (client.stream && client.stream !== streamID) {
 		send(client, { request: "alert", message: "Stream ID cannot change on an existing connection." });
 		return;
@@ -442,7 +476,7 @@ function seed(client, data) {
 		// The checks before this take a moment, so look again.
 		if (!clients.has(client.uuid) || client.waitingFor || client.joining || (client.stream && client.stream !== streamID)) return;
 		if (LOGIN_URL && !client.room && !client.signedIn) {
-			if (!client.denied) send(client, { request: "alert", message: "This link doesn't belong to a room. Ask your host for a new one." });
+			send(client, { request: "alert", message: "This link doesn't belong to a room. Ask your host for a new one." });
 			return;
 		}
 		if (streams.has(streamID) && streams.get(streamID) !== client) {
@@ -456,6 +490,7 @@ function seed(client, data) {
 			return;
 		}
 		[...(watchers.get(streamID) || [])].forEach(viewer => {
+			if (!maySee(viewer, client)) return;
 			stopWatching(viewer, streamID);
 			if (viewer === client) return;
 			connect(client, viewer);
