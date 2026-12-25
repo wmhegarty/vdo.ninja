@@ -130,7 +130,16 @@ function connect(a, b) {
 	b.peers.add(a.uuid);
 }
 
+// Their browsers close the connection between them when they get this.
+function disconnect(a, b) {
+	a.peers.delete(b.uuid);
+	b.peers.delete(a.uuid);
+	send(a, { UUID: b.uuid, bye: true });
+	send(b, { UUID: a.uuid, bye: true });
+}
+
 function mayTalk(a, b) {
+	if (a.waitingFor || b.waitingFor) return false;
 	return (!!a.room && a.room === b.room) || a.peers.has(b.uuid);
 }
 
@@ -237,6 +246,8 @@ function enter(client, id, claim) {
 function sendBack(client, id) {
 	const room = getRoom(id);
 	room.members.delete(client);
+	const others = new Set([...room.members, ...[...client.peers].map(uuid => clients.get(uuid)).filter(Boolean)]);
+	others.forEach(other => disconnect(client, other));
 	room.waiting.add(client);
 	client.room = "";
 	client.home = "";
