@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=8" />
-		<link rel="stylesheet" href="./director-room.css?ver=11" />
+		<link rel="stylesheet" href="./director-room.css?ver=12" />
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -198,6 +198,7 @@
 			<div class="resizer"></div>
 		</div>
 		<div id="activeShares"></div>
+		<a id="directorRooms" class="hidden"><i class="las la-angle-left" aria-hidden="true"></i><span></span></a>
 		<span id="directorBrand"><img src="./media/hegarty-tech-icon.svg" width="30" height="30" alt="" /><span>hegarty<b>.tech</b></span></span>
 		<div id="directorTop">
 			<button type="button" id="directorShowLink" aria-expanded="false" aria-controls="directorLinks2" onclick="toggleDirectorLinks('directorLinks2');">Show link for OBS</button>
@@ -3567,7 +3568,7 @@
 			// turn.credential = "justtesting";
 			// turn.urls = ["turn:turn2.obs.ninja:443"]; 
 			// session.configuration.iceServers.push(turn);
-			// A site with its own servers answers at ./site-services with {"signaling": true, "turn": [username, password, url, ...]}.
+			// A site with its own servers answers at ./site-services with {"signaling": true, "turn": [username, password, url, ...], "rooms": "/"}.
 			// Everyone in a call needs the same signaling server, so such a site never falls back to the default one.
 			// Without an answer, as on a local copy, the default servers are used. See signaling/README.md.
 			try {
@@ -3583,6 +3584,9 @@
 				if (siteServices && siteServices.signaling) {
 					session.siteSignaling = true;
 					session.wss = (location.protocol === "http:" ? "ws://" : "wss://") + location.host + "/signaling";
+				}
+				if (siteServices && siteServices.rooms) {
+					session.siteRooms = siteServices.rooms;
 				}
 				if (siteServices && (siteServices.signaling || siteServices.turn)) {
 					session.configuration = {
@@ -3697,7 +3701,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14316" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14317" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1132" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

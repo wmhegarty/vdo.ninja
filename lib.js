@@ -182,6 +182,7 @@ var miscTranslations = {
 	"transfer-guest-to-url": "Transfer guests to new website URL.\n\nGuests will be prompted to accept unless they are using &consent",
 	"change-url": "change URL",
 	"mute-in-scene": "mute in scene",
+	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
 	"director-invite": "Invite guests",
 	"director-auto-add-notice": "Heads up: a connected show link adds everyone automatically, so viewers can see people who are backstage, and you too once your mic or camera is on. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
@@ -58619,6 +58620,22 @@ function setupDirectorRoom() {
 
 	getById("header").appendChild(getById("directorTop"));
 	getById("header").insertBefore(getById("directorBrand"), getById("header").firstChild);
+	if (session.siteRooms) {
+		// The site has a page that lists its rooms, see signaling/README.md.
+		getById("header").insertBefore(getById("directorRooms"), getById("header").firstChild);
+		getById("directorRooms").href = session.siteRooms;
+		getById("directorRooms").querySelector("span").innerText = getTranslation("director-rooms");
+		getById("directorRooms").classList.remove("hidden");
+		getById("directorRooms").addEventListener("click", function (event) {
+			var sending = session.streamSrc && session.streamSrc.getTracks().length;
+			var people = [].slice.call(getById("guestFeeds").children).filter(function (card) {
+				return card.directorCard;
+			});
+			if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !sending && !people.length) {
+				window.removeEventListener("beforeunload", confirmUnload); // nobody is here, so leave without asking
+			}
+		});
+	}
 	getById("directorShowLink").innerText = getTranslation("director-show-link");
 	getById("directorInvite").innerText = getTranslation("director-invite");
 	getById("directorNotice").innerText = getTranslation("director-auto-add-notice");

@@ -43,6 +43,7 @@
 .director-room #header #logoname {
 	display: none;
 }
+#directorRooms,
 #directorBrand,
 #directorTop,
 #directorNotice {
@@ -60,6 +61,21 @@
 .director-room #directorBrand b {
 	color: var(--dr-orange);
 	font-weight: 600;
+}
+.director-room #directorRooms:not(.hidden) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 8px 12px 8px 0;
+	border-right: 1px solid var(--dr-line);
+	color: var(--dr-soft);
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.director-room #directorRooms:hover {
+	color: var(--dr-text);
 }
 .director-room #head4 {
 	overflow: hidden;
@@ -124,6 +140,7 @@
 	color: #180a03;
 	font-weight: 600;
 }
+.director-room #directorRooms:focus-visible,
 .director-room #directorTop button:focus-visible,
 .director-room #directorlayout button:focus-visible,
 .director-room #directorlayout summary:focus-visible,

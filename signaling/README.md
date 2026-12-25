@@ -43,4 +43,4 @@ ORIGINS=https://live.example.com STATE_FILE=/var/lib/signaling/rooms.json PORT=8
 
 The proxy must set `X-Real-IP`, which the limit on connections per address uses, and must not let visitors choose its value.
 
-Then let `/site-services` on the same host answer `{"signaling": true, "turn": false}`. To offer a TURN server too, replace `false` with `["username", "password", "turn:turn.example.com:3478"]`.
+Then let `/site-services` on the same host answer `{"signaling": true, "turn": false}`. To offer a TURN server too, replace `false` with `["username", "password", "turn:turn.example.com:3478"]`. If the site has a page that lists its rooms, add its address, such as `"rooms": "/"`, and the director page links to it.
