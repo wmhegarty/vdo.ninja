@@ -685,11 +685,16 @@ function readStatus() {
 		const room = rooms.get(id);
 		const lock = getLock(id);
 		const members = room ? [...room.members] : [];
+		const guests = members.filter(member => member !== room.director && !member.scene && !(lock && sameKey(lock.key, member.key)));
+		const waiting = room ? [...room.waiting] : [];
+		const names = clients => clients.map(client => client.label).filter(Boolean);
 		return {
 			id: id,
 			live: !!room && !!room.director,
-			guests: members.filter(member => member !== room.director && !member.scene && !(lock && sameKey(lock.key, member.key))).length,
-			waiting: room ? room.waiting.size : 0,
+			guests: guests.length,
+			guestNames: names(guests),
+			waiting: waiting.length,
+			waitingNames: names(waiting),
 			lastUsed: lock ? lock.until - LOCK_LIFETIME : 0
 		};
 	});
