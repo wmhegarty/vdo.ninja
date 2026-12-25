@@ -1,5 +1,5 @@
 /*
-	hegarty.tech director room.
+	Director room. The colours of the brand come from brand/brand.css.
 	Every rule is scoped to body.director-room, set by setupDirectorRoom() in lib.js.
 	Loaded after guest-join.css, which provides the Geist font.
 */
@@ -12,9 +12,9 @@
 	--dr-text: #faf8f2;
 	--dr-soft: #d1cfcd;
 	--dr-muted: #aaaaaa;
-	--dr-orange: #e8652b;
-	--dr-orange-light: #ff884d;
-	--dr-font: "Geist", Arial, sans-serif;
+	--dr-accent: var(--brand-accent);
+	--dr-accent-light: var(--brand-accent-light);
+	--dr-font: var(--brand-font);
 	--dr-panel: 320px;
 	--dr-top: 60px;
 }
@@ -58,8 +58,12 @@
 	font-weight: 600;
 	white-space: nowrap;
 }
+.director-room #directorBrand img {
+	width: 30px;
+	height: 30px;
+}
 .director-room #directorBrand b {
-	color: var(--dr-orange);
+	color: var(--dr-accent);
 	font-weight: 600;
 }
 .director-room #guestFeeds video::-webkit-media-controls {
@@ -132,15 +136,15 @@
 }
 .director-room #directorlayout button.altpress,
 .director-room #directorlayout button.armed {
-	border-color: var(--dr-orange);
-	background: #3a1c0f !important;
+	border-color: var(--dr-accent);
+	background: var(--brand-selected) !important;
 	color: var(--dr-text);
 }
 .director-room #directorTop #directorInvite,
 .director-room #directorlayout .joinApproveBtn {
-	border-color: var(--dr-orange);
-	background: var(--dr-orange);
-	color: #180a03;
+	border-color: var(--dr-accent);
+	background: var(--dr-accent);
+	color: var(--brand-on-accent);
 	font-weight: 600;
 }
 .director-room #directorRooms:focus-visible,
@@ -148,7 +152,7 @@
 .director-room #directorlayout button:focus-visible,
 .director-room #directorlayout summary:focus-visible,
 .director-room #directorlayout input:focus-visible {
-	outline: 2px solid var(--dr-orange-light);
+	outline: 2px solid var(--dr-accent-light);
 	outline-offset: 2px;
 }
 
@@ -248,7 +252,7 @@
 	transition: border-color 0.15s;
 }
 .director-room #guestFeeds .director-talking [id^="videoContainer_"]::after {
-	border-color: var(--dr-orange-light);
+	border-color: var(--dr-accent-light);
 }
 /* The level bar below the video replaces this one. */
 .director-room #guestFeeds [id^="voiceMeter_"] {
@@ -262,7 +266,7 @@
 	display: block;
 	width: 0;
 	height: 4px;
-	background: #f59e3f;
+	background: var(--brand-accent-second);
 	transition: width 0.15s;
 }
 .director-room #guestFeeds .director-name {
@@ -496,12 +500,12 @@
 	width: 100%;
 }
 .director-room #directorlayout input[type="range"]::-webkit-slider-thumb {
-	border-color: var(--dr-orange);
-	background: var(--dr-orange);
+	border-color: var(--dr-accent);
+	background: var(--dr-accent);
 }
 .director-room #directorlayout input[type="range"]::-moz-range-thumb {
-	border-color: var(--dr-orange);
-	background: var(--dr-orange);
+	border-color: var(--dr-accent);
+	background: var(--dr-accent);
 }
 .director-room #directorlayout .controlsGrid button {
 	min-width: 0;
@@ -576,9 +580,9 @@
 	position: static;
 	width: auto;
 	margin-bottom: 16px;
-	border: 1px solid var(--dr-orange);
+	border: 1px solid var(--dr-accent);
 	border-radius: 10px;
-	background: #1c100a;
+	background: var(--brand-notice);
 	box-shadow: none;
 }
 .director-room .joinRequestHeader,
@@ -613,7 +617,7 @@
 	margin-bottom: 16px;
 	padding: 12px 14px;
 	border: 1px solid var(--dr-line);
-	border-left: 3px solid #f59e3f;
+	border-left: 3px solid var(--brand-accent-second);
 	border-radius: 8px;
 	background: var(--dr-surface);
 	font-size: 14px;
@@ -819,15 +823,15 @@
 	display: none;
 }
 .director-room #directorSelfShow:focus-visible {
-	outline: 2px solid var(--dr-orange-light);
+	outline: 2px solid var(--dr-accent-light);
 	outline-offset: 2px;
 }
 .director-room #press2talk {
 	padding: 0 14px !important;
 	border: 0;
 	border-radius: 8px;
-	background: var(--dr-orange);
-	color: #180a03;
+	background: var(--dr-accent);
+	color: var(--brand-on-accent);
 	font: 600 13px/1.25 var(--dr-font);
 }
 
@@ -893,7 +897,7 @@
 	color: var(--dr-text) !important;
 }
 .director-room #alertModal a {
-	color: var(--dr-orange-light) !important;
+	color: var(--dr-accent-light) !important;
 }
 .director-room #alertModal .modalClose,
 .director-room .promptModal .modalClose,

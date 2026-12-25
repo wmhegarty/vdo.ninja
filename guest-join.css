@@ -1,5 +1,5 @@
 /*
-	hegarty.tech guest join screen.
+	Guest join screen. The colours of the brand come from brand/brand.css.
 	Every rule is scoped to body.guest-join, set by setupGuestJoin() in lib.js for room guests only.
 	Loaded straight after main.css, so &css and &base64css overrides still come last.
 */
@@ -19,10 +19,10 @@
 	--gj-text: #faf8f2;
 	--gj-soft: #d1cfcd;
 	--gj-muted: #aaaaaa;
-	--gj-orange: #e8652b;
-	--gj-orange-light: #ff884d;
-	--gj-gold: #f59e3f;
-	--gj-font: "Geist", Arial, sans-serif;
+	--gj-accent: var(--brand-accent);
+	--gj-accent-light: var(--brand-accent-light);
+	--gj-accent-second: var(--brand-accent-second);
+	--gj-font: var(--brand-font);
 	--gj-side: max(24px, calc((100vw - 1080px) / 2));
 	--gj-preview: calc((100vw - 2 * var(--gj-side)) * 0.57);
 	--gj-column: calc(var(--gj-preview) + 40px);
@@ -67,7 +67,7 @@
 	outline: none;
 }
 .guest-join #mainmenu :focus-visible {
-	outline: 2px solid var(--gj-gold);
+	outline: 2px solid var(--gj-accent-second);
 	outline-offset: 3px;
 }
 .guest-join #guestJoinTop {
@@ -96,7 +96,7 @@
 	margin-right: 8px;
 }
 .guest-join #guestJoinBrand b {
-	color: var(--gj-orange);
+	color: var(--gj-accent);
 	font-weight: inherit;
 }
 .guest-join #guestJoinRoomLabel {
@@ -118,8 +118,8 @@
 }
 .guest-join #mainmenu h1 em,
 .guest-join #guestWaiting em {
-	color: var(--gj-orange-light);
-	font-family: Georgia, "Times New Roman", serif;
+	color: var(--gj-accent-light);
+	font-family: var(--brand-heading-font);
 	font-size: 1.08em;
 	font-weight: 400;
 }
@@ -197,19 +197,19 @@
 	text-align: center;
 }
 .guest-join #mainmenu .column.pointer:hover {
-	border-color: var(--gj-gold);
+	border-color: var(--gj-accent-second);
 }
 .guest-join #mainmenu #container-3:not(.skip-animation) {
-	border-color: var(--gj-orange);
-	background: var(--gj-orange) none !important;
+	border-color: var(--gj-accent);
+	background: var(--gj-accent) none !important;
 }
 .guest-join #mainmenu #container-3:not(.skip-animation) > h2 {
-	color: #111;
+	color: var(--brand-on-accent);
 	font-weight: 650;
 }
 .guest-join #mainmenu #container-3.pointer:hover {
-	border-color: var(--gj-gold);
-	background: var(--gj-gold) none !important;
+	border-color: var(--gj-accent-second);
+	background: var(--gj-accent-second) none !important;
 }
 .guest-join #mainmenu #container-2:not(.skip-animation) {
 	border-color: transparent;
@@ -339,10 +339,10 @@
 .guest-join #guestJoinMeterBar .meter,
 .guest-join #guestJoinMeterBar .meter2 {
 	height: 8px;
-	background: var(--gj-gold);
+	background: var(--gj-accent-second);
 }
 .guest-join #guestJoinMeterBar .meter2 {
-	background: var(--gj-orange);
+	background: var(--gj-accent);
 }
 .guest-join #guestJoinSetup h1 {
 	font-size: 34px;
@@ -466,13 +466,13 @@
 	cursor: pointer;
 }
 .guest-join #guestAudioModeOptions input:checked + label {
-	background: #3a2419;
-	box-shadow: inset 0 0 0 1px var(--gj-orange);
+	background: var(--brand-selected);
+	box-shadow: inset 0 0 0 1px var(--gj-accent);
 	color: var(--gj-text);
 	font-weight: 550;
 }
 .guest-join #guestAudioModeOptions input:focus-visible + label {
-	outline: 2px solid var(--gj-gold);
+	outline: 2px solid var(--gj-accent-second);
 	outline-offset: 3px;
 }
 .guest-join #guestAudioMusicHint {
@@ -495,7 +495,7 @@
 }
 .guest-join #audioMenu .gear_microphone input {
 	margin-right: 6px;
-	accent-color: var(--gj-orange);
+	accent-color: var(--gj-accent);
 }
 .guest-join #guestJoinMore {
 	display: flex;
@@ -530,7 +530,7 @@
 	color: var(--gj-text);
 }
 .guest-join #webcamquality input {
-	accent-color: var(--gj-orange);
+	accent-color: var(--gj-accent);
 }
 .guest-join #videoSettings {
 	display: block !important;
@@ -551,9 +551,9 @@
 	padding: 10px 16px;
 	border: 0;
 	border-radius: 8px;
-	background: var(--gj-orange) !important;
+	background: var(--gj-accent) !important;
 	box-shadow: none;
-	color: #111 !important;
+	color: var(--brand-on-accent) !important;
 	font-size: 16px;
 	font-weight: 650 !important;
 	text-transform: none;
@@ -562,7 +562,7 @@
 .guest-join #gowebcam:enabled:hover,
 .guest-join #getPermissions:enabled:hover,
 .guest-join .mainScreenShareButton:hover {
-	background: var(--gj-gold) !important;
+	background: var(--gj-accent-second) !important;
 }
 .guest-join #gowebcam:disabled {
 	background: var(--gj-line) !important;
@@ -657,7 +657,7 @@
 	letter-spacing: -0.03em;
 }
 .guest-join #alertModal a {
-	color: var(--gj-orange-light) !important;
+	color: var(--gj-accent-light) !important;
 }
 .guest-join #alertModal .modalClose {
 	top: 8px;
@@ -747,7 +747,7 @@
 	transition: border-color 0.15s;
 }
 .guest-tile.guest-speaking::after {
-	border-color: var(--gj-orange-light);
+	border-color: var(--gj-accent-light);
 }
 .guest-name {
 	display: none;
@@ -861,7 +861,7 @@
 }
 #guestView button:focus-visible,
 .guest-tile .fullwindowButton:focus-visible {
-	outline: 2px solid var(--gj-orange-light);
+	outline: 2px solid var(--gj-accent-light);
 	outline-offset: 2px;
 }
 /* Files being shared float over the videos, clear of the view switch and the timer. */

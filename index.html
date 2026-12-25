@@ -49,8 +49,11 @@
 		<meta name="msapplication-TileColor" content="#da532c" />
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
-		<link rel="stylesheet" href="./guest-join.css?ver=9" />
-		<link rel="stylesheet" href="./director-room.css?ver=13" />
+		<link rel="stylesheet" href="./guest-join.css?ver=10" />
+		<link rel="stylesheet" href="./director-room.css?ver=14" />
+		<link rel="stylesheet" href="./brand/brand.css" />
+		<script type="text/javascript" src="./brand/brand.js"></script>
+		<script type="text/javascript" src="./site-brand.js?ver=1"></script>
 		<script type="text/javascript" crossorigin="anonymous" src="./thirdparty/adapter.js"></script>
 		
 		<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
@@ -199,7 +202,7 @@
 		</div>
 		<div id="activeShares"></div>
 		<a id="directorRooms" class="hidden"><i class="las la-angle-left" aria-hidden="true"></i><span></span></a>
-		<span id="directorBrand"><img src="./media/hegarty-tech-icon.svg" width="30" height="30" alt="" /><span>hegarty<b>.tech</b></span></span>
+		<span id="directorBrand" class="site-brand"></span>
 		<div id="directorTop">
 			<button type="button" id="directorShowLink" aria-expanded="false" aria-controls="directorLinks2" onclick="toggleDirectorLinks('directorLinks2');">Show link for OBS</button>
 			<button type="button" id="directorInvite" aria-expanded="false" aria-controls="directorLinks1" onclick="toggleDirectorLinks('directorLinks1');">Invite guests</button>
@@ -382,7 +385,7 @@
 		</span>
 		<div id="mainmenu" class="row" style="opacity: 0;">
 			<div id="guestJoinTop" class="hidden">
-				<span id="guestJoinBrand"><img src="./media/hegarty-tech-icon.svg" width="34" height="34" alt="" /><span>hegarty<b>.tech</b></span></span>
+				<span id="guestJoinBrand" class="site-brand"></span>
 				<span id="guestJoinRoomLabel"><span data-translate="guest-room">Room:</span> <span id="guestJoinRoom"></span></span>
 			</div>
 			<div id="guestJoinPlaceholder" class="hidden"><span data-translate="guest-preview-placeholder">Your camera preview will appear here</span></div>
@@ -1058,7 +1061,7 @@
 			
 			<div id="guestJoinFooter" class="hidden">
 				<span>Powered by VDO.Ninja</span>
-				<a href="https://github.com/wmhegarty/vdo.ninja" target="_blank" rel="noopener">Source code</a>
+				<a class="site-source-code" href="https://github.com/wmhegarty/vdo.ninja" target="_blank" rel="noopener">Source code</a>
 				<a href="https://docs.vdo.ninja/help/privacy-and-security-details/vdo.ninja-terms-of-service" target="_blank" rel="noopener">Terms</a>
 				<a href="https://docs.vdo.ninja/help/privacy-and-security-details/vdo.ninja-privacy-policy" target="_blank" rel="noopener">Privacy</a>
 			</div>

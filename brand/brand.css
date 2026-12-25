@@ -1,0 +1,11 @@
+/* The colours and font of your site. README.md in this folder shows where each one is used. */
+:root {
+	--brand-accent: #5b9dff;
+	--brand-accent-light: #8bbaff;
+	--brand-accent-second: #7fd1e8;
+	--brand-on-accent: #0b1220;
+	--brand-selected: #14294a;
+	--brand-notice: #0d1626;
+	--brand-font: "Geist", Arial, sans-serif;
+	--brand-heading-font: Georgia, "Times New Roman", serif;
+}
