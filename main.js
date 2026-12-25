@@ -1722,6 +1722,16 @@ async function main() {
 		session.removeOrientationFlag = false; // leave `a=extmap:3 urn:3gpp:video-orientation\r\n` alone
 	}
 
+	if (urlParams.has("roomsound")) {
+		session.roomSound = urlParams.get("roomsound"); // director room: "music" preselects music in the guest link
+	}
+	if (urlParams.has("roomjoin")) {
+		session.roomJoin = urlParams.get("roomjoin"); // director room: "mic" makes a guest link without cameras
+	}
+	if (urlParams.has("roomlook")) {
+		session.roomLook = urlParams.get("roomlook"); // director room: starting layout, such as "host" or "host,names"
+	}
+
 	if (urlParams.has("showdirector") || urlParams.has("sd")) {
 		session.showDirector = parseInt(urlParams.get("showdirector")) || parseInt(urlParams.get("sd")) || true; // if 2, video only allowed.  True or 1 will be video + audio allowed.
 		// fyi,  true is the same as 1 when == is used, so assert(1==true) is true.

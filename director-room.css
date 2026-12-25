@@ -62,6 +62,9 @@
 	color: var(--dr-orange);
 	font-weight: 600;
 }
+.director-room #guestFeeds video::-webkit-media-controls {
+	display: none !important; /* a guest without a camera would get a white player bar */
+}
 .director-room #directorRooms:not(.hidden) {
 	display: flex;
 	align-items: center;

@@ -285,6 +285,22 @@
 	border-radius: 10px;
 	background: var(--gj-raised);
 }
+.guest-mic-only #guestJoinVideo {
+	display: flex;
+	height: 96px;
+	align-items: center;
+	justify-content: center;
+}
+.guest-mic-only #guestJoinVideo p {
+	margin: 0;
+	padding: 0 20px;
+	color: var(--gj-soft, #d1cfcd);
+	font-size: 15px;
+	text-align: center;
+}
+.guest-mic-only #guestJoinVideo #previewWebcam {
+	display: none !important;
+}
 .guest-join #guestJoinVideo #previewWebcam {
 	position: absolute;
 	top: 0;

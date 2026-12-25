@@ -260,6 +260,8 @@ var miscTranslations = {
 	"you-have-been-activated": "The director has now allowed you to see others in the room",
 	"you-not-yet-activated": "Please wait until the director brings you into the room",
 	"guest-join-denied": "The director didn't let you in.\n\nIf you think that's a mistake, contact them, then reload this page to ask again.",
+	"guest-mic-only": "This room is sound only, so your camera stays off.",
+	"guest-mic-only-title": "Do you sound <em>good?</em>",
 	"guest-no-devices": "We couldn't find a camera or microphone.\n\nConnect one, then go back and try again. You can also join without them, but nobody will see or hear you.",
 	"guest-join-expired": "Your request to join timed out.\n\nReload this page to ask again.",
 	"you-are-no-longer-a-co-director": "You are no longer a co-director as you were transferred.",
@@ -28257,6 +28259,9 @@ function soloLinkGenerator(streamID, scene = true) {
 	if (session.bitrateGroupFlag) {
 		codecGroupFlag += session.bitrateGroupFlag;
 	}
+	if (session.directorRoom) {
+		codecGroupFlag += "&stereo=2"; // as in the scene link
+	}
 
 	var wss = "";
 	// Shared invite.cam links must use the viewer token, never the director login.
@@ -32101,6 +32106,19 @@ async function createRoomCallback(passAdd, passAdd2) {
 	// In the director room, guests wait backstage until they are put on the show, which is scene 1. Scene 0 adds everyone itself.
 	session.directorRoom = session.cleanDirector == false && session.cleanOutput == false && !document.body.classList.contains("whitetheme");
 	var defaultScene = session.directorRoom ? "1" : "0";
+	var guestOptions = "";
+	if (session.directorRoom) {
+		codecGroupFlag += "&stereo=2"; // without it, guests who share music arrive in mono
+		if (session.quality === 0) {
+			guestOptions += "&quality=1080";
+		}
+		if (session.roomSound === "music") {
+			guestOptions += "&proaudio";
+		}
+		if (session.roomJoin === "mic") {
+			guestOptions += "&miconly";
+		}
+	}
 	if (session.directorRoom && !session.showDirector) {
 		session.showDirector = true; // scenes settle this when they connect, so it has to be on before the director wants to appear
 	}
@@ -32139,7 +32157,7 @@ async function createRoomCallback(passAdd, passAdd2) {
 	}
 
 	var cloudflareInviteParam = getCloudflareInviteParam();
-	var guestInviteURL = "https://" + location.host + location.pathname + "?room=" + session.roomid + broadcastString + passAdd + wss + queue + token + authParams + cloudflareInviteParam + (session.audioFX ? "&audiofx" : "");
+	var guestInviteURL = "https://" + location.host + location.pathname + "?room=" + session.roomid + broadcastString + passAdd + wss + queue + token + authParams + cloudflareInviteParam + (session.audioFX ? "&audiofx" : "") + guestOptions;
 	getById("director_block_1").dataset.raw = guestInviteURL;
 	getById("director_block_1").href = guestInviteURL;
 	getById("director_block_1").innerText = guestInviteURL;
@@ -58260,6 +58278,14 @@ function setupGuestJoin() {
 	}
 
 	getById("guestJoinVideo").appendChild(getById("previewWebcam"));
+	if (session.miconly) {
+		document.body.classList.add("guest-mic-only");
+		var micNote = document.createElement("p");
+		micNote.innerText = getTranslation("guest-mic-only");
+		getById("guestJoinVideo").appendChild(micNote);
+		getById("guestJoinSetup").querySelector("h1").innerHTML = getTranslation("guest-mic-only-title");
+		getById("guestJoinSetup").querySelector("h1").removeAttribute("data-translate"); // or a language file that loads later replaces it
+	}
 	getById("guestJoinMeterBar").appendChild(getById("meter1"));
 	getById("guestJoinMeterBar").appendChild(getById("meter2"));
 
@@ -58957,9 +58983,18 @@ function updateDirectorSpeakers() {
 function setupShowLayout() {
 	var saved = getStorage("directorShowLayout");
 	session.showLayout = { mode: "grid", main: false, names: false, rounded: false };
-	if (saved && saved.roomid === session.roomid) {
+	var start = session.roomLook || "";
+	start.split(",").forEach(function (choice) {
+		if (choice === "names") {
+			session.showLayout.names = true;
+		} else if (["grid", "host", "side", "one"].indexOf(choice) !== -1) {
+			session.showLayout.mode = choice;
+		}
+	});
+	if (saved && saved.roomid === session.roomid && (saved.start || "") === start) {
 		session.showLayout = saved;
 	}
+	session.showLayout.start = start;
 	var row = getById("directorShowLayout");
 	var title = document.createElement("span");
 	title.innerText = getTranslation("director-layout");
@@ -58987,7 +59022,11 @@ function setupShowLayout() {
 
 function saveShowLayout() {
 	session.showLayout.roomid = session.roomid;
-	setStorage("directorShowLayout", session.showLayout);
+	if (session.roomLook) {
+		setStorage("directorShowLayout", session.showLayout, 12); // lasts through this show; the next one starts with the room's own layout
+	} else {
+		setStorage("directorShowLayout", session.showLayout);
+	}
 	updateShowLayout();
 }
 
