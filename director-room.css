@@ -728,6 +728,34 @@
 	line-height: 20px;
 	text-align: center;
 }
+#directorSelfShow {
+	display: none;
+}
+.director-room #directorSelfShow {
+	display: block;
+	align-self: center;
+	min-height: 40px;
+	margin: 0 6px;
+	padding: 6px 14px;
+	border: 1px solid var(--dr-text);
+	border-radius: 8px;
+	background: var(--dr-text);
+	color: var(--dr-bg);
+	font: 600 13px/1.25 var(--dr-font);
+	cursor: pointer;
+}
+.director-room #directorSelfShow[aria-pressed="true"] {
+	border-color: var(--dr-control-line);
+	background: var(--dr-raised);
+	color: var(--dr-text);
+}
+.director-room #directorSelfShow.hidden {
+	display: none;
+}
+.director-room #directorSelfShow:focus-visible {
+	outline: 2px solid var(--dr-orange-light);
+	outline-offset: 2px;
+}
 .director-room #press2talk {
 	padding: 0 14px !important;
 	border: 0;

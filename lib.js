@@ -184,7 +184,7 @@ var miscTranslations = {
 	"mute-in-scene": "mute in scene",
 	"director-show-link": "Show link for OBS",
 	"director-invite": "Invite guests",
-	"director-auto-add-notice": "Heads up: a connected show link adds every guest automatically, so viewers can see people who are backstage. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
+	"director-auto-add-notice": "Heads up: a connected show link adds everyone automatically, so viewers can see people who are backstage, and you too once your mic or camera is on. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
 	"director-go-live": "Turn on my mic and camera",
 	"director-more-tools": "More tools",
 	"director-preview-quality": "Picture quality in this window: off, low or high",
@@ -197,6 +197,8 @@ var miscTranslations = {
 	"director-unmute": "Unmute",
 	"director-put-on": "Put on show",
 	"director-take-off": "Take off",
+	"director-put-me-on": "Put me on the show",
+	"director-take-me-off": "Take me off",
 	"director-on-show": "On the show",
 	"director-on-show-empty": "On the show: nobody yet",
 	"director-backstage": "Backstage: in the call, but not on the show",
@@ -23420,6 +23422,9 @@ function hangup2() {
 		getById("miniPerformer").innerHTML = '<button id="press2talk" onmousedown="event.preventDefault(); event.stopPropagation();" class="float" onclick="press2talk(true);" title="You can also enable the director`s Video Output afterwards by clicking the Setting`s button"><i class="las la-headset"></i><span data-translate="push-to-talk-enable-2"> enable director`s microphone or video</span></button>';
 	}
 	getById("miniPerformer").className = "";
+	if (session.directorRoom) {
+		getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
+	}
 }
 
 function hangupComplete() {
@@ -32073,6 +32078,9 @@ async function createRoomCallback(passAdd, passAdd2) {
 	// In the director room, guests wait backstage until they are put on the show, which is scene 1. Scene 0 adds everyone itself.
 	session.directorRoom = session.cleanDirector == false && session.cleanOutput == false && !document.body.classList.contains("whitetheme");
 	var defaultScene = session.directorRoom ? "1" : "0";
+	if (session.directorRoom && !session.showDirector) {
+		session.showDirector = true; // scenes settle this when they connect, so it has to be on before the director wants to appear
+	}
 	getById("directorLinks2").querySelector('[data-param="&scene"]').checked = !session.directorRoom;
 
 	var token = "";
@@ -58770,7 +58778,9 @@ function updateDirectorCard(card) {
 	var named = parts.label && !parts.label.classList.contains("addALabel");
 	var name = guestPersonName(card.dataset.UUID);
 	var peer = session.rpcs[card.dataset.UUID];
-	if (!named && peer && peer.realUUID) {
+	if (card.id === "container_screen_director") {
+		name = getTranslation("guest-view-your-screen");
+	} else if (!named && peer && peer.realUUID) {
 		// A shared screen has its own card, so say whose it is.
 		var owner = guestPersonName(peer.realUUID);
 		name = getTranslation(owner ? "guest-view-named-screen" : "guest-view-shared-screen").replace("{name}", function () {
@@ -58794,10 +58804,33 @@ function updateDirectorCard(card) {
 		parts.muteButton.classList.toggle("armed", parts.mute.classList.contains("armed"));
 	}
 	if (parts.showButton) {
-		parts.showButton.innerText = getTranslation(onShow ? "director-take-off" : "director-put-on");
+		if (card.id === "container_director") {
+			parts.showButton.innerText = getTranslation(onShow ? "director-take-me-off" : "director-put-me-on");
+			updateDirectorSelfButton();
+		} else {
+			parts.showButton.innerText = getTranslation(onShow ? "director-take-off" : "director-put-on");
+		}
 		parts.showButton.classList.toggle("armed", parts.show.classList.contains("armed"));
 	}
 	updateDirectorHeadings();
+}
+
+function updateDirectorSelfButton() {
+	// The same button as on the director's own card, kept in reach when that card is out of view.
+	var card = document.getElementById("container_director");
+	var button = getById("directorSelfShow");
+	button.classList.toggle("hidden", !(card && card.directorCard && card.directorCard.showButton));
+	if (!button.classList.contains("hidden")) {
+		button.innerText = card.directorCard.showButton.innerText;
+		button.setAttribute("aria-pressed", card.classList.contains("director-on-show"));
+	}
+}
+
+function toggleDirectorOnShow() {
+	var card = document.getElementById("container_director");
+	if (card && card.directorCard && card.directorCard.showButton) {
+		card.directorCard.showButton.click();
+	}
 }
 
 function updateDirectorHeadings() {
@@ -58833,6 +58866,7 @@ function updateDirectorCards() {
 		})[0] || null;
 	}
 	selectDirectorCard(session.directorSelected);
+	updateDirectorSelfButton();
 }
 
 function selectDirectorCard(selected) {
