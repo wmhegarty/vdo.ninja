@@ -32108,6 +32108,9 @@ async function createRoomCallback(passAdd, passAdd2) {
 	var defaultScene = session.directorRoom ? "1" : "0";
 	var guestOptions = "";
 	if (session.directorRoom) {
+		if (session.requireServerApproval && session.password) {
+			passAdd = passAdd2; // the director lets each guest in, so they need not be asked for the password as well
+		}
 		codecGroupFlag += "&stereo=2"; // without it, guests who share music arrive in mono
 		if (session.quality === 0) {
 			guestOptions += "&quality=1080";
