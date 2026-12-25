@@ -407,6 +407,14 @@
 .director-more .flexBreak {
 	display: none !important;
 }
+/* Most shows use one feed and no groups. A button that is already on stays, so it can be turned off.
+   Put me on the show does the same as the director's own scene 1 button. */
+.director-one-feed #directorlayout .controlsGrid [data-action-type="addToScene"]:not([data-scene="1"]):not(.pressed),
+.director-one-feed #directorlayout .controlsGrid [data-action-type="sceneAudioChannel"]:not(.pressed),
+.director-no-groups #directorlayout .controlsGrid .btn-HL-green[data-action-type="toggle-group"]:not(.pressed),
+.director-room #container_director .controlsGrid [data-action-type="addToScene"][data-scene="1"] {
+	display: none !important;
+}
 .director-section {
 	margin-bottom: 18px;
 }

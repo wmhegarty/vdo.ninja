@@ -58596,6 +58596,12 @@ function updateGuestSpeakers() {
 
 function setupDirectorRoom() {
 	document.body.classList.add("director-room", "darktheme"); // the room is always dark, so its menus and chat need to match
+	if (!urlParams.has("morescenes")) {
+		document.body.classList.add("director-one-feed"); // hides the buttons for the other feeds and audio channels
+	}
+	if (!["morescenes", "group", "groups", "groupview", "viewgroup", "gv"].some(option => urlParams.has(option))) {
+		document.body.classList.add("director-no-groups"); // hides the group buttons
+	}
 	session.sceneRestore = true; // puts guests back on the show if they, or this page, drop out and return
 	arrangeDirectorControls();
 
