@@ -4,9 +4,10 @@ Everything that makes the guest and director pages look like yours is in this fo
 
 | File | What to change |
 |---|---|
-| `brand.js` | Your name, the file name of your logo, and the link to your source code. |
+| `brand.js` | Your name, the file names of your logo and tab icon, and the link to your source code. |
 | `brand.css` | Your colours and font. |
 | `logo.svg` | Your logo, if you have one. It is shown about 30 pixels high on a dark background. A PNG works too. |
+| `icon.png` | The picture in the browser tab: a square PNG of about 192 by 192 pixels. Safari may not show an SVG here. |
 
 You can keep your own copy of this folder outside the repository and have your web server use it for `/brand/`.
 
@@ -24,6 +25,13 @@ The pages are always dark, so choose colours that are easy to read on black.
 | `--brand-notice` | Background of the list of waiting guests. Even darker. |
 | `--brand-font` | All text. To use your own font, put its file in this folder and add an `@font-face` rule to `brand.css`. |
 | `--brand-heading-font` | The emphasised word in headings. |
+
+## Link previews
+
+Messaging apps show a preview of a link without running the page, so they can't read `brand.js`. Set these in the `<head>` of `index.html`, or let your web server replace them, for example with `sub_filter` in nginx:
+
+- The titles, descriptions and pictures in the `og:` and `twitter:` tags. The picture is a PNG of 1200 by 630 pixels, with its full address.
+- `og:url` and `<link rel="canonical">`. Remove them. They name vdo.ninja as the address of the page, and an app that shares that address instead of yours loses the room.
 
 ## Before you publish
 

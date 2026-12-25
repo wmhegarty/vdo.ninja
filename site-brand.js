@@ -1,5 +1,5 @@
 // Shows the name and logo from brand/brand.js wherever a page has an element with the class "site-brand".
-// A page with the class "site-brand-title" on its <html> also gets the name in its title and the logo as its icon.
+// A page with the class "site-brand-title" on its <html> also gets the name in its title.
 (function () {
 	var brand = window.siteBrand || {};
 	var folder = document.currentScript.src.replace(/[^\/]*$/, "") + "brand/";
@@ -26,12 +26,18 @@
 		});
 		if (document.documentElement.classList.contains("site-brand-title")) {
 			document.title += " - " + name + nameEnd;
-			if (brand.logo) {
-				var icon = document.createElement("link");
-				icon.rel = "icon";
-				icon.href = folder + brand.logo;
-				document.head.appendChild(icon);
+		}
+		if (brand.icon && !/[?&]favicon(=|&|$)/.test(location.search)) {
+			var icons = document.querySelectorAll('link[rel="icon"]');
+			if (!icons.length) {
+				icons = [document.head.appendChild(document.createElement("link"))];
+				icons[0].rel = "icon";
 			}
+			[].forEach.call(icons, function (icon) {
+				icon.removeAttribute("type");
+				icon.removeAttribute("sizes");
+				icon.href = folder + brand.icon;
+			});
 		}
 	}
 
