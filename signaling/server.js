@@ -691,6 +691,7 @@ function readStatus() {
 		return {
 			id: id,
 			live: !!room && !!room.director,
+			obs: members.some(member => member.scene),
 			guests: guests.length,
 			guestNames: names(guests),
 			waiting: waiting.length,
