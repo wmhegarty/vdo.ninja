@@ -204,6 +204,10 @@ var miscTranslations = {
 	"director-auto-add-notice": "Heads up: a connected show link adds everyone automatically, so viewers can see people who are backstage, and you too once your mic or camera is on. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
 	"director-go-live": "Turn on my mic and camera",
 	"director-more-tools": "More tools",
+	"director-collapse-preview": "Collapse preview",
+	"director-expand-preview": "Expand preview",
+	"director-collapse-all": "Collapse all",
+	"director-expand-all": "Expand all",
 	"director-preview-quality": "Picture quality in this window: off, low or high",
 	"director-sound": "Sound",
 	"director-picture": "Picture",
@@ -58805,6 +58809,7 @@ function updateGuestSpeakers() {
 // Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
 
 var directorIcons = {
+	disclosure: "M6 9l6 6 6-6",
 	envelope: "M2 5h20v14H2z M2 6l10 8L22 6",
 	app: "M2 4h20v16H2z M2 9h20 M5 6.5h.1 M8 6.5h.1",
 	plateOn: "M2 5h20v14H2z M5 15h8 M17 10v6 M14 13h6",
@@ -59142,6 +59147,17 @@ function setupDirectorRoom() {
 		};
 		sections.appendChild(button);
 	});
+	var previews = document.createElement("button");
+	previews.type = "button";
+	previews.id = "directorTogglePreviews";
+	previews.onclick = function () {
+		var collapse = previews.getAttribute("aria-expanded") === "true";
+		feeds.querySelectorAll(".director-preview-toggle").forEach(function (button) {
+			setDirectorPreviewCollapsed(button.parentNode, collapse);
+		});
+		updateDirectorHeadings();
+	};
+	sections.appendChild(previews);
 	sections.appendChild(feeds);
 
 	var labels = {
@@ -59264,6 +59280,13 @@ function toggleDirectorLinks(name) {
 	getById("customizeLinks3").style.display = "none";
 }
 
+function setDirectorPreviewCollapsed(card, collapsed) {
+	var button = card.directorCard.previewToggle;
+	card.classList.toggle("preview-collapsed", collapsed);
+	button.setAttribute("aria-expanded", !collapsed);
+	setDirectorIcon(button, "disclosure", getTranslation(collapsed ? "director-expand-preview" : "director-collapse-preview"));
+}
+
 function setupDirectorCard(card) {
 	card.directorCard = {
 		mute: card.querySelector('[data-action-type="mute-guest"]'),
@@ -59304,6 +59327,18 @@ function setupDirectorCard(card) {
 	parts.level.className = "director-level";
 	parts.level.appendChild(document.createElement("i"));
 	card.insertBefore(parts.level, controls);
+
+	parts.previewToggle = document.createElement("button");
+	parts.previewToggle.type = "button";
+	parts.previewToggle.className = "director-preview-toggle";
+	parts.previewToggle.onclick = function (event) {
+		event.stopPropagation();
+		setDirectorPreviewCollapsed(card, !card.classList.contains("preview-collapsed"));
+		updateDirectorHeadings();
+	};
+	card.insertBefore(parts.previewToggle, controls);
+	var previews = getById("directorTogglePreviews");
+	setDirectorPreviewCollapsed(card, !previews.disabled && previews.getAttribute("aria-expanded") === "false");
 
 	parts.name = document.createElement("button");
 	parts.name.type = "button";
@@ -59530,6 +59565,15 @@ function updateDirectorHeadings() {
 		return card.classList.contains("director-on-show");
 	}).length;
 	var feeds = getById("guestFeeds");
+	var previews = getById("directorTogglePreviews");
+	var expanded = cards.some(function (card) {
+		return !card.classList.contains("preview-collapsed");
+	});
+	previews.disabled = !cards.length;
+	if (previews.getAttribute("aria-expanded") !== String(expanded)) {
+		previews.setAttribute("aria-expanded", expanded);
+		previews.textContent = getTranslation(expanded ? "director-collapse-all" : "director-expand-all");
+	}
 	var showCount = getById("director-count-show");
 	var backstageCount = getById("director-count-backstage");
 	if (showCount.textContent !== String(onShow)) {

@@ -1920,3 +1920,59 @@
 	color: var(--dr-text);
 	padding: 3px 6px;
 }
+
+/* Keep preview controls separate from section visibility and live output. */
+.director-room #directorSections .director-feed-heading:first-child,
+.director-room #directorlayout #directorTogglePreviews {
+	grid-area: 1 / 1 / 2 / -1;
+	justify-self: start;
+}
+.director-room #directorlayout #directorTogglePreviews {
+	justify-self: end;
+	align-self: center;
+	padding: 4px 8px;
+	font-size: 12px;
+	min-height: 28px;
+}
+.director-room #directorlayout #directorTogglePreviews:disabled {
+	display: none;
+}
+.director-room #guestFeeds > .vidcon.preview-collapsed {
+	align-self: start;
+}
+.director-room #guestFeeds .preview-collapsed #videoScreenContainer_director,
+.director-room #guestFeeds .preview-collapsed [id^="videoContainer_"],
+.director-room #guestFeeds .preview-collapsed .director-level {
+	display: none !important;
+}
+.director-room #guestFeeds button.director-preview-toggle {
+	float: left;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 28px;
+	min-height: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+}
+.director-room #guestFeeds button.director-preview-toggle:hover {
+	color: var(--dr-accent);
+}
+.director-preview-toggle svg {
+	width: 16px;
+	height: 16px;
+}
+.preview-collapsed .director-preview-toggle svg {
+	transform: rotate(-90deg);
+}
+.director-room #guestFeeds .vidcon button.director-name {
+	box-sizing: border-box;
+	width: calc(100% - 26px);
+	padding: 0 6px 0 0;
+	height: 28px;
+}
+.director-room #guestFeeds .vidcon.preview-collapsed button.director-name {
+	padding-right: 26px;
+}
