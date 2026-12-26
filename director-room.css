@@ -427,9 +427,6 @@
 	background: var(--dr-accent);
 	color: var(--brand-on-accent);
 }
-.director-room #directorShowLayout [data-layout="names"] {
-	margin-left: 14px;
-}
 
 /* Side panel: the selected card's own controls, placed at the side of the window. */
 .director-room #guestFeeds .controlCenterBox {
@@ -1068,9 +1065,6 @@
 	height: 34px;
 	padding: 0;
 	flex: 0 0 40px;
-}
-.director-room #directorlayout #directorShowLayout > button[data-layout="names"] {
-	margin-left: 8px;
 }
 .director-room #directorShowLayout svg {
 	pointer-events: none;

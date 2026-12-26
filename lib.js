@@ -301,7 +301,6 @@ var miscTranslations = {
 	"director-layout-host": "Host large",
 	"director-layout-side": "Side by side",
 	"director-layout-one": "One person",
-	"director-layout-names": "Names",
 	"director-layout-rounded": "Rounded corners",
 	"director-layout-who-large": "Who is large",
 	"director-share-people": "App + people",
@@ -58807,7 +58806,6 @@ var directorIcons = {
 	host: "M2 4h12v16H2z M17 4h5v6h-5z M17 14h5v6h-5z",
 	side: "M2 4h8v16H2z M14 4h8v16h-8z",
 	one: "M2 4h20v16H2z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20a6 5 0 0 1 12 0",
-	names: "M2 6h20v12H2z M5 15v-5l2.5 3 2.5-3v5 M13 11h6 M13 14h4",
 	rounded: "M4 20V12a8 8 0 0 1 8-8h8 M9 20h1 M14 20h1 M20 20v-1 M20 14v-1 M20 9V8",
 	muted: "M3 3l18 18 M9 5a3 3 0 0 1 6 0v6 M9 9v2a3 3 0 0 0 4.8 2.4 M5 10v1a7 7 0 0 0 11.9 5 M19 10v1l-.3 2 M12 18v4 M8 22h8",
 	mic: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8",
@@ -60473,7 +60471,7 @@ function setupShowLayout() {
 	var title = document.createElement("span");
 	title.innerText = getTranslation("director-layout");
 	row.appendChild(title);
-	["grid", "mosaic", "host", "side", "one", "names", "rounded"].forEach(function (choice) {
+	["grid", "mosaic", "host", "side", "one", "rounded"].forEach(function (choice) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.dataset.layout = choice;
@@ -60498,17 +60496,8 @@ function setupShowLayout() {
 				}
 				return;
 			}
-			if (choice === "names" || choice === "rounded") {
-				current[choice] = !current[choice];
-				if (choice === "names" && current.titles) {
-					// Return automatic captions to the Names switch. Keep custom plates independent.
-					Object.keys(current.titles).forEach(function (sid) {
-						var graphic = current.titles[sid];
-						if (!graphic.text && !graphic.role) {
-							delete graphic.visible;
-						}
-					});
-				}
+			if (choice === "rounded") {
+				current.rounded = !current.rounded;
 			} else {
 				if (people.pickingFor) {
 					people.pickingFor = null;
@@ -60884,7 +60873,7 @@ function drawShowLayout(people, main, choice) {
 			button.disabled = !people.length;
 			button.setAttribute("aria-expanded", mode === name && (!!picking || people.length > 1));
 		}
-		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : !choice.share && choice.mode === name);
+		button.setAttribute("aria-pressed", name === "rounded" ? !!choice.rounded : !choice.share && choice.mode === name);
 	});
 	var focused = row.contains(document.activeElement) ? document.activeElement.dataset.sid : false;
 	row.innerHTML = "";
