@@ -1284,6 +1284,9 @@
 	user-select: none;
 	cursor: grab;
 }
+.director-room #directorlayout #showEditor #showStage button.show-dragging {
+	cursor: grabbing;
+}
 .director-room #showStage button[aria-pressed="true"]::after,
 .director-room #showStage button.show-target::after {
 	content: "";

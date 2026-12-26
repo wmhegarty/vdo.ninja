@@ -215,10 +215,11 @@ var miscTranslations = {
 	"show-fit": "Fit",
 	"show-fill": "Fill",
 	"show-empty": "Put a guest on the show to preview the layout.",
-	"show-swap": "Drag to swap guests or use the arrow keys. Select a guest to adjust framing.",
-	"show-select": "Select a guest to adjust framing.",
+	"show-swap": "Scroll to zoom. Drag within a tile to pan, or onto another guest to swap. Arrow keys also swap guests.",
+	"show-select": "Scroll to zoom and drag to pan. Choose Fill to enable framing.",
 	"director-layout": "Show layout",
 	"director-layout-grid": "Grid",
+	"director-layout-mosaic": "Mosaic — fill every row",
 	"director-layout-host": "Host large",
 	"director-layout-side": "Side by side",
 	"director-layout-one": "One person",
@@ -58661,6 +58662,7 @@ function updateGuestSpeakers() {
 // Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
 
 var directorIcons = {
+	mosaic: "M2 4h8v6H2z M14 4h8v6h-8z M2 14h20v6H2z",
 	grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
 	host: "M2 4h12v16H2z M17 4h5v6h-5z M17 14h5v6h-5z",
 	side: "M2 4h8v16H2z M14 4h8v16h-8z",
@@ -59242,6 +59244,7 @@ function setupShowEditor(edit) {
 	apply.onclick = function () { finish(true); };
 	reset.onclick = function () {
 		delete session.showDraft.frames[stage.dataset.selected];
+		session.showLayoutState = null;
 		updateShowLayout();
 	};
 	fit.onclick = function () {
@@ -59252,6 +59255,7 @@ function setupShowEditor(edit) {
 		var frame = tile.item.framing || session.showDraft.frames[tile.dataset.sid] || { zoom: 100, x: 50, y: 50 };
 		frame.fit = tile.item.c;
 		session.showDraft.frames[tile.dataset.sid] = frame;
+		session.showLayoutState = null;
 		updateShowLayout();
 	};
 
@@ -59277,6 +59281,50 @@ function setupShowEditor(edit) {
 		updateShowLayout();
 	}
 
+	// Cover crops the source before zooming. Pan only across the pixels outside the tile.
+	function overflow(tile, zoom) {
+		var canvas = tile.firstChild;
+		var scale = Math.max(tile.clientWidth / canvas.width, tile.clientHeight / canvas.height) * zoom / 100;
+		return { x: canvas.width * scale - tile.clientWidth, y: canvas.height * scale - tile.clientHeight };
+	}
+
+	stage.addEventListener("wheel", function (event) {
+		var tile = event.target.closest("button");
+		if (!tile || !tile.item.c || !event.deltaY || event.ctrlKey || event.metaKey || stage.querySelector(".show-dragging")) {
+			return;
+		}
+		selectShowTile(tile);
+		var zoom = Number(inputs[0].value);
+		if ((zoom === 100 && event.deltaY > 0) || (zoom === 300 && event.deltaY < 0)) {
+			return;
+		}
+		event.preventDefault();
+		// Trackpads emit many small pixel deltas for a single gesture.
+		if (!tile.wheelDelta || tile.wheelDelta * event.deltaY < 0) {
+			tile.wheelDelta = 0;
+		}
+		tile.wheelDelta += event.deltaMode ? Math.sign(event.deltaY) * 25 : event.deltaY;
+		var steps = Math.trunc(tile.wheelDelta / 25);
+		if (!steps) {
+			return;
+		}
+		tile.wheelDelta %= 25;
+		inputs[0].value = zoom - Math.max(-4, Math.min(4, steps)) * 5;
+		var next = Number(inputs[0].value);
+		var before = overflow(tile, zoom);
+		var after = overflow(tile, next);
+		var rect = tile.getBoundingClientRect();
+		// Keep the point under the cursor still as the image scales.
+		if (after.x > 0.5) {
+			inputs[1].value = (before.x * inputs[1].value * next / zoom + 100 * (event.clientX - rect.left) * (next / zoom - 1)) / after.x;
+		}
+		if (after.y > 0.5) {
+			inputs[2].value = (before.y * inputs[2].value * next / zoom + 100 * (event.clientY - rect.top) * (next / zoom - 1)) / after.y;
+		}
+		inputs[0].oninput();
+		selectShowTile(tile);
+	}, { passive: false });
+
 	stage.onpointerdown = function (event) {
 		var tile = event.target.closest("button");
 		if (!tile || !event.isPrimary || event.button !== 0) {
@@ -59284,14 +59332,31 @@ function setupShowEditor(edit) {
 		}
 		selectShowTile(tile);
 		tile.setPointerCapture(event.pointerId);
+		tile.classList.add("show-dragging");
+		tile.drag = { left: event.clientX, top: event.clientY, x: Number(inputs[1].value), y: Number(inputs[2].value), zoom: Number(inputs[0].value) };
 	};
 	stage.onpointermove = function (event) {
 		var tile = event.target.closest("button");
-		if (!tile || !tile.hasPointerCapture(event.pointerId)) {
+		if (!tile || !tile.drag || !tile.hasPointerCapture(event.pointerId)) {
 			return;
 		}
 		var hit = document.elementFromPoint(event.clientX, event.clientY);
 		var target = hit && hit.closest("button");
+		var drag = tile.drag;
+		if (tile.item.c && target === tile) {
+			var extra = overflow(tile, drag.zoom);
+			if (extra.x > 0.5) {
+				inputs[1].value = drag.x - 100 * (event.clientX - drag.left) / extra.x;
+			}
+			if (extra.y > 0.5) {
+				inputs[2].value = drag.y - 100 * (event.clientY - drag.top) / extra.y;
+			}
+			inputs[1].nextElementSibling.textContent = inputs[1].value + "%";
+			inputs[2].nextElementSibling.textContent = inputs[2].value + "%";
+			applyShowFrame(tile.firstChild, { c: true, framing: { zoom: drag.zoom, x: Number(inputs[1].value), y: Number(inputs[2].value) } });
+		} else {
+			applyShowFrame(tile.firstChild, tile.item);
+		}
 		[].forEach.call(stage.children, function (button) {
 			button.classList.toggle("show-target", button === target && button !== tile);
 		});
@@ -59300,10 +59365,21 @@ function setupShowEditor(edit) {
 		var tile = event.target.closest("button");
 		if (tile && tile.hasPointerCapture(event.pointerId)) {
 			var hit = document.elementFromPoint(event.clientX, event.clientY);
-			swap(tile, hit && hit.closest("button"));
+			if (hit && tile.contains(hit) && tile.drag && (tile.drag.x !== Number(inputs[1].value) || tile.drag.y !== Number(inputs[2].value))) {
+				inputs[1].oninput();
+			} else {
+				swap(tile, hit && hit.closest("button"));
+			}
 		}
 	};
-	stage.onlostpointercapture = function () {
+	stage.onlostpointercapture = function (event) {
+		var tile = event.target.closest("button");
+		if (tile && tile.drag) {
+			delete tile.drag;
+			tile.classList.remove("show-dragging");
+			applyShowFrame(tile.firstChild, tile.item);
+			selectShowTile(tile);
+		}
 		var target = stage.querySelector(".show-target");
 		if (target) {
 			target.classList.remove("show-target");
@@ -59375,7 +59451,7 @@ function drawShowPreview(people, layout) {
 		if (person.sid === stage.dataset.selected) {
 			selected = tile;
 		}
-		if (item.x < 1 && item.w > 50) {
+		if (item.x < 1 && item.y < 2 && item.w > 50) {
 			stage.prepend(tile);
 		} else {
 			stage.appendChild(tile);
@@ -59448,7 +59524,7 @@ function setupShowLayout() {
 	var title = document.createElement("span");
 	title.innerText = getTranslation("director-layout");
 	row.appendChild(title);
-	["grid", "host", "side", "one", "names", "rounded"].forEach(function (choice) {
+	["grid", "mosaic", "host", "side", "one", "names", "rounded"].forEach(function (choice) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.dataset.layout = choice;
@@ -59564,10 +59640,10 @@ function buildShowLayout(people, mode, main, choice) {
 	var placeRows = function (list, x, width, columns, maxHeight) {
 		var rows = Math.ceil(list.length / columns);
 		var h = Math.min(maxHeight, 100 / rows);
-		var w = width / columns;
 		list.forEach(function (person, i) {
 			var row = Math.floor(i / columns);
 			var inRow = Math.min(columns, list.length - row * columns);
+			var w = width / (mode === "mosaic" ? inRow : columns);
 			place(person, x + (width - inRow * w) / 2 + (i % columns) * w, (100 - rows * h) / 2 + row * h, w, h, 0.6);
 		});
 	};
@@ -59585,7 +59661,7 @@ function buildShowLayout(people, mode, main, choice) {
 		placeRows(others, mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
 	} else {
 		var columns = Math.ceil(Math.sqrt(people.length));
-		placeRows(people, 0, 100, columns, 100 / columns);
+		placeRows(people, 0, 100, columns, mode === "mosaic" ? 100 : 100 / columns);
 	}
 	return layout;
 }
@@ -59617,7 +59693,8 @@ function updateShowLayout() {
 	var people = getShowPeople(choice);
 	var main = getShowMain(people, choice);
 	var draft = session.showDraft;
-	var state = JSON.stringify([choice, draft, people]);
+	// Pan and zoom update the canvas directly. Keep the captured tile mounted during a drag.
+	var state = JSON.stringify([choice, draft && [draft.mode, draft.order, draft.main, draft.names, draft.rounded], people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
 		if (draft) {
