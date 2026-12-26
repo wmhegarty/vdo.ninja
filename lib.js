@@ -59394,10 +59394,16 @@ function directorAppName(choice, sid, capture) {
 	return "";
 }
 
-function updateDirectorAppName(card, choice) {
+function updateDirectorSourceName(card, choice) {
 	var parts = card.directorCard;
 	var sid = parts.show && parts.show.dataset.sid;
 	if (!sid || !isDirectorApp(card, sid)) {
+		var titles = session.showLayout && session.showLayout.titles;
+		var graphic = sid && titles && titles[sid];
+		var audioName = graphic && graphic.text || parts.sourceName;
+		if (parts.name.dataset.audioName !== audioName) {
+			parts.name.dataset.audioName = audioName;
+		}
 		if (parts.appName) {
 			parts.appName.remove();
 			parts.appName = null;
@@ -59405,6 +59411,7 @@ function updateDirectorAppName(card, choice) {
 		}
 		return;
 	}
+	delete parts.name.dataset.audioName;
 	if (!parts.appName) {
 		var input = document.createElement("input");
 		input.type = "text";
@@ -59441,9 +59448,9 @@ function updateDirectorAppName(card, choice) {
 		clearTimeout(capture.timeout);
 		var stop = capture.stop;
 		// Draft names belong in the preview only until the director applies them.
-		var audioName = directorAppName(session.showLayout, sid, capture);
-		if (stop.dataset.audioName !== audioName) {
-			stop.dataset.audioName = audioName;
+		var appliedName = directorAppName(session.showLayout, sid, capture);
+		if (stop.dataset.audioName !== appliedName) {
+			stop.dataset.audioName = appliedName;
 		}
 		if (stop.lastChild.textContent !== name) {
 			stop.lastChild.textContent = name;
@@ -59478,7 +59485,7 @@ function updateDirectorCard(card) {
 	card.classList.toggle("director-on-show", onShow);
 	parts.sourceName = name;
 	parts.name.innerText = name;
-	updateDirectorAppName(card, session.showDraft || session.showLayout);
+	updateDirectorSourceName(card, session.showDraft || session.showLayout);
 	parts.name.setAttribute("aria-pressed", card === session.directorSelected);
 	if (parts.muteButton) {
 		setDirectorIcon(parts.muteButton, muted ? "muted" : "mic", getTranslation(muted ? "director-unmute" : "director-mute"));
@@ -61151,7 +61158,7 @@ function drawShowLayout(people, main, choice) {
 		if (!parts || !parts.show || !parts.plateButton) {
 			return;
 		}
-		updateDirectorAppName(card, choice);
+		updateDirectorSourceName(card, choice);
 		var sid = parts.show.dataset.sid;
 		var person = people.find(function (guest) { return guest.sid === sid; });
 		var graphic = choice.titles && choice.titles[sid] || {};
