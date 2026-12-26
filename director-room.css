@@ -165,32 +165,70 @@
 .director-room.director-panel-open #directorlayout {
 	padding-right: calc(var(--dr-panel) + 16px);
 }
-.director-room #guestFeeds {
-	display: grid !important;
+.director-room #directorSections {
+	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 	gap: 14px;
-	margin: 0;
-	padding: 0;
-	background: transparent !important;
-	/* A filter here would keep the side panel inside the list of guests. */
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
 }
-.director-room #guestFeeds::before,
-.director-room #guestFeeds::after {
+.director-room #guestFeeds {
+	display: contents !important;
+}
+.director-room #directorlayout #directorSections .director-feed-heading {
 	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 2px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 	color: var(--dr-text);
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 600;
 }
-.director-room #guestFeeds::before {
-	content: attr(data-show);
-	order: 0;
-}
-.director-room #guestFeeds::after {
-	content: attr(data-backstage);
+.director-room #directorlayout #directorSections .director-feed-heading:nth-child(2) {
 	order: 2;
-	margin-top: 10px;
+	border-top: 1px solid var(--dr-line);
+	padding-top: 8px;
+}
+.director-room .director-feed-heading::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+	margin: 0 4px 0 2px;
+}
+.director-room .director-feed-heading[aria-expanded="true"]::before {
+	transform: translateY(-2px) rotate(45deg);
+}
+.director-room .director-feed-heading span {
+	min-width: 20px;
+	padding: 0 5px;
+	box-sizing: border-box;
+	border-radius: 12px;
+	background: var(--dr-raised);
+	font: 600 12px/20px var(--dr-font);
+	font-variant-numeric: tabular-nums;
+}
+.director-room .director-feed-heading:first-child span {
+	background: var(--dr-accent);
+	color: var(--brand-on-accent);
+}
+.director-room #directorlayout #directorSections .director-feed-heading:hover {
+	color: var(--dr-accent-light);
+}
+.director-room #guestFeeds:not(.collapse-backstage)[data-backstage]:not([data-backstage=""])::after {
+	content: attr(data-backstage);
+	grid-column: 1 / -1;
+	order: 3;
+	color: var(--dr-muted);
+	font-size: 13px;
+}
+.director-room #guestFeeds.collapse-show > .vidcon.director-on-show,
+.director-room #guestFeeds.collapse-backstage > .vidcon:not(.director-on-show) {
+	display: none !important;
 }
 .director-room #deleteme {
 	display: none;
@@ -965,7 +1003,7 @@
 	.director-room.director-panel-open #controlButtons {
 		display: none;
 	}
-	.director-room #guestFeeds {
+	.director-room #directorSections {
 		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 		gap: 10px;
 	}
@@ -1220,7 +1258,7 @@
 	.director-room #directorShowLayout {
 		gap: 4px;
 	}
-	.director-room #guestFeeds {
+	.director-room #directorSections {
 		grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
 		gap: 7px;
 	}
@@ -1666,4 +1704,14 @@
 }
 .director-room #showStage .show-plate * {
 	pointer-events: none;
+}
+
+.director-room:has(#directorShareApp[data-native-dock]) #directorSections {
+	grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+	gap: 7px;
+}
+@media (min-width: 901px) {
+	.director-room:has(#directorShareApp[data-native-dock]) #directorSections {
+		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+	}
 }

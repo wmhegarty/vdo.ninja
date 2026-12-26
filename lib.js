@@ -299,6 +299,7 @@ var miscTranslations = {
 	"director-take-me-off": "Take me off",
 	"director-on-show": "On the show",
 	"director-on-show-empty": "On the show: nobody yet",
+	"director-backstage-heading": "Backstage",
 	"director-backstage": "Backstage: in the call, but not on the show",
 	"director-backstage-empty": "Backstage: nobody",
 	"director-no-guests": "No guests have joined yet. Choose \u201cInvite guests\u201d to get a link to send them.",
@@ -59004,6 +59005,29 @@ function setupDirectorRoom() {
 	layout.appendChild(getById("roomHeader")); // the help link sits below the guests
 	setupShowLayout();
 
+	// Keep headings outside guestFeeds so they never take a numbered mixer slot.
+	var feeds = getById("guestFeeds");
+	var sections = document.createElement("div");
+	sections.id = "directorSections";
+	feeds.before(sections);
+	["show", "backstage"].forEach(function (section) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.className = "director-feed-heading";
+		button.setAttribute("aria-expanded", "true");
+		button.appendChild(document.createTextNode(getTranslation(section === "show" ? "director-on-show" : "director-backstage-heading")));
+		var count = document.createElement("span");
+		count.id = "director-count-" + section;
+		button.appendChild(count);
+		button.onclick = function () {
+			var collapsed = feeds.classList.toggle("collapse-" + section);
+			button.setAttribute("aria-expanded", !collapsed);
+			updateDirectorHeadings();
+		};
+		sections.appendChild(button);
+	});
+	sections.appendChild(feeds);
+
 	var labels = {
 		chatbutton: "director-bar-chat",
 		mutespeakerbutton: "director-bar-speaker",
@@ -59283,11 +59307,17 @@ function updateDirectorHeadings() {
 		return card.classList.contains("director-on-show");
 	}).length;
 	var feeds = getById("guestFeeds");
-	feeds.dataset.show = getTranslation(onShow ? "director-on-show" : "director-on-show-empty");
-	if (cards.length) {
-		feeds.dataset.backstage = getTranslation(onShow < cards.length ? "director-backstage" : "director-backstage-empty");
-	} else {
-		feeds.dataset.backstage = getTranslation("director-no-guests");
+	var showCount = getById("director-count-show");
+	var backstageCount = getById("director-count-backstage");
+	if (showCount.textContent !== String(onShow)) {
+		showCount.textContent = onShow;
+	}
+	if (backstageCount.textContent !== String(cards.length - onShow)) {
+		backstageCount.textContent = cards.length - onShow;
+	}
+	feeds.dataset.backstage = cards.length ? "" : getTranslation("director-no-guests");
+	if (session.directorSelected && session.directorSelected.matches("#guestFeeds.collapse-show > .director-on-show, #guestFeeds.collapse-backstage > :not(.director-on-show)")) {
+		selectDirectorCard(null);
 	}
 }
 
@@ -59304,7 +59334,7 @@ function updateDirectorCards() {
 	if (!session.directorSelected && window.innerWidth > 900) {
 		// On a small screen the panel would cover the guests, so wait for a tap.
 		session.directorSelected = cards.filter(function (card) {
-			return card.directorCard;
+			return card.directorCard && card.getClientRects().length;
 		})[0] || null;
 	}
 	selectDirectorCard(session.directorSelected);
