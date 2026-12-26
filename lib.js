@@ -215,6 +215,28 @@ var miscTranslations = {
 	"show-cut": "Cut",
 	"show-move": "Move · 0.4s",
 	"show-slow": "Move · 0.8s",
+	"plate-show": "Show lower third",
+	"plate-hide": "Hide lower third",
+	"plate-show-all": "Show all lower thirds",
+	"plate-hide-all": "Hide all lower thirds",
+	"plate-icon": "Name icon",
+	"plate-position": "Icon position",
+	"plate-none": "No icon",
+	"plate-mic": "Microphone",
+	"plate-star": "Star",
+	"plate-music": "Music note",
+	"plate-check": "Check mark",
+	"plate-camera": "Camera",
+	"plate-heart": "Heart",
+	"plate-before": "Before name",
+	"plate-after": "After name",
+	"plate-enter": "Show",
+	"plate-exit": "Hide",
+	"plate-fade": "Fade",
+	"plate-slide": "Slide",
+	"plate-rise": "Lift",
+	"plate-wipe": "Wipe",
+	"plate-cut": "Cut",
 	"show-title": "Display name",
 	"show-role": "Title or affiliation (optional)",
 	"show-color": "Nameplate accent",
@@ -10054,7 +10076,7 @@ function updateMixerRun(e = false) {
 					foregroundMedia = layout[vid.dataset.sid].foregroundMedia || false;
 				}
 
-				if (layout[vid.dataset.sid].text) {
+				if (layout[vid.dataset.sid].text || layout[vid.dataset.sid].plateHidden) {
 
 					if (!vid.container || !vid.container.textOverlay) {
 						textOverlay = document.createElement("div");
@@ -10065,6 +10087,11 @@ function updateMixerRun(e = false) {
 					}
 
 					textOverlayConfig = {
+						plateHidden: layout[vid.dataset.sid].plateHidden,
+						plateIn: layout[vid.dataset.sid].plateIn,
+						plateOut: layout[vid.dataset.sid].plateOut,
+						badge: layout[vid.dataset.sid].badge,
+						badgeSide: layout[vid.dataset.sid].badgeSide,
 						plate: layout[vid.dataset.sid].plate,
 						subtitle: layout[vid.dataset.sid].subtitle,
 						accent: layout[vid.dataset.sid].accent,
@@ -10184,6 +10211,10 @@ function updateMixerRun(e = false) {
 				drawShowPlate(textOverlay, textOverlayConfig, width, height);
 			} else {
 				if (textOverlay && textOverlay.classList.contains("show-plate")) {
+					if (textOverlay.plateMotion) {
+						textOverlay.plateMotion.cancel();
+					}
+					delete textOverlay.plateVisible;
 					textOverlay.className = "textOverlay";
 					textOverlay.style.cssText = "";
 				}
@@ -58702,6 +58733,12 @@ function updateGuestSpeakers() {
 // Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
 
 var directorIcons = {
+	plateOn: "M2 5h20v14H2z M5 15h8 M17 10v6 M14 13h6",
+	plateOff: "M2 5h20v14H2z M5 15h7 M15 13h5",
+	star: "M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z",
+	music: "M9 17V5l12-2v12 M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0 M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0",
+	camera: "M3 6h12v12H3z M15 10l6-4v12l-6-4z",
+	heart: "M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5z",
 	zoom: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M7 10h6 M10 7v6",
 	horizontal: "M3 12h18 M8 7l-5 5 5 5 M16 7l5 5-5 5",
 	vertical: "M12 3v18 M7 8l5-5 5 5 M7 16l5 5 5-5",
@@ -59004,6 +59041,13 @@ function setupDirectorCard(card) {
 		parts[name + "Button"] = button;
 		actions.appendChild(button);
 	});
+	parts.plateButton = document.createElement("button");
+	parts.plateButton.type = "button";
+	parts.plateButton.className = "director-plate hidden";
+	parts.plateButton.onclick = function () {
+		setPlateVisibility(parts.show.dataset.sid, parts.plateButton.getAttribute("aria-pressed") !== "true");
+	};
+	actions.appendChild(parts.plateButton);
 	card.insertBefore(actions, controls);
 
 	card.addEventListener("click", function (event) {
@@ -59218,10 +59262,62 @@ function applyShowBackdrop(area, look) {
 	}
 }
 
+function setPlateVisibility(sid, visible) {
+	var choice = session.showDraft || session.showLayout;
+	choice.titles = Object.assign(Object.create(null), choice.titles);
+	getShowPeople(choice).forEach(function (person) {
+		if (sid && sid !== person.sid) {
+			return;
+		}
+		var graphic = choice.titles[person.sid] || {};
+		if (graphic.text || graphic.role || (person.caption && !person.screen)) {
+			graphic.visible = visible;
+			choice.titles[person.sid] = graphic;
+		}
+	});
+	saveShowLayout();
+}
+
+function updatePlateButton(button, visible) {
+	button.setAttribute("aria-pressed", visible);
+	setDirectorIcon(button, visible ? "plateOff" : "plateOn", getTranslation(visible ? "plate-hide" : "plate-show"));
+}
+
 function drawShowPlate(label, item, width, height) {
+	var visible = !item.plateHidden;
+	var changed = label.plateVisible !== visible;
+	var animate = changed && (visible || label.plateVisible);
+	label.plateVisible = visible;
+	if (changed) {
+		if (label.plateMotion) {
+			label.plateMotion.cancel();
+			label.plateMotion = null;
+		}
+		var effect = visible ? item.plateIn : item.plateOut;
+		if (animate && effect !== "cut" && label.animate) {
+			var start = { opacity: 0 };
+			if (effect === "slide") {
+				start.transform = "translateX(-35%)";
+			} else if (effect === "rise") {
+				start.transform = "translateY(55%)";
+			} else if (effect === "wipe") {
+				start = { clipPath: "inset(0 100% 0 0)" };
+			}
+			var end = { opacity: 1, transform: "none", clipPath: "inset(0 0% 0 0)" };
+			label.plateMotion = label.animate(visible ? [start, end] : [end, start], {
+				duration: visible ? 360 : 260,
+				easing: visible ? "ease-out" : "ease-in"
+			});
+		}
+		label.style.opacity = visible ? "1" : "0";
+	}
+	if (!visible) {
+		return;
+	}
 	var style = item.plate === "light" || item.plate === "minimal" ? item.plate : "dark";
 	if (!label.classList.contains("show-plate")) {
 		label.style.cssText = "";
+		label.style.opacity = "1";
 		label.textContent = "";
 		label.appendChild(document.createElement("b"));
 		label.appendChild(document.createElement("small"));
@@ -59229,7 +59325,18 @@ function drawShowPlate(label, item, width, height) {
 	label.className = "textOverlay show-plate plate-" + style;
 	label.style.setProperty("--plate-accent", /^#[0-9a-f]{6}$/i.test(item.accent) ? item.accent : "#ff7138");
 	label.style.fontSize = Math.min(height * 0.12, Math.max(9, Math.min(width * 0.043, height * 0.072, 0.03 * width + 1))) + "px";
-	label.firstChild.textContent = item.text;
+	var name = label.firstChild;
+	name.textContent = item.text;
+	if (["mic", "star", "music", "check", "camera", "heart"].indexOf(item.badge) !== -1) {
+		var icon = document.createElement("i");
+		setDirectorIcon(icon, item.badge, getTranslation("plate-" + item.badge));
+		if (item.badgeSide === "after") {
+			icon.className = "plate-after";
+			name.appendChild(icon);
+		} else {
+			name.insertBefore(icon, name.firstChild);
+		}
+	}
 	label.lastChild.textContent = item.subtitle || "";
 }
 
@@ -59278,6 +59385,28 @@ function setupShowEditor(edit) {
 	var title = getById("showTitle");
 	var color = getById("showColor");
 	var clear = getById("showClear");
+	var toggle = getById("showPlateToggle");
+	var badge = getById("showBadge");
+	var side = getById("showBadgeSide");
+	var enter = getById("showEnter");
+	var exit = getById("showExit");
+	toggle.onclick = function () {
+		setPlateVisibility(stage.dataset.selected, toggle.getAttribute("aria-pressed") !== "true");
+	};
+	[badge, side, enter, exit].forEach(function (select, i) {
+		var label = getTranslation("plate-" + ["icon", "position", "enter", "exit"][i]);
+		select.setAttribute("aria-label", label);
+		select.title = label;
+		var options = ["fade", "slide", "rise", "wipe", "cut"];
+		if (select === badge) {
+			options = ["none", "mic", "star", "music", "check", "camera", "heart"];
+		} else if (select === side) {
+			options = ["before", "after"];
+		}
+		options.forEach(function (value) {
+			select.add(new Option((i > 1 ? label + " · " : "") + getTranslation("plate-" + value), value));
+		});
+	});
 	var key = "directorShowPresets:" + session.roomid;
 	setDirectorIcon(save, "save", getTranslation("show-save"));
 	setDirectorIcon(remove, "trash", getTranslation("show-delete"));
@@ -59380,19 +59509,24 @@ function setupShowEditor(edit) {
 			storePresets(saved.filter(function (entry) { return entry.name !== name; }), "");
 		}
 	};
-	title.oninput = role.oninput = color.oninput = function () {
+	badge.onchange = side.onchange = enter.onchange = exit.onchange = title.oninput = role.oninput = color.oninput = function () {
 		var sid = stage.dataset.selected;
-		if (title.value.trim() || role.value.trim()) {
-			session.showDraft.titles[sid] = { text: title.value.trim(), role: role.value.trim(), color: color.value };
-		} else {
-			delete session.showDraft.titles[sid];
-		}
+		var graphic = session.showDraft.titles[sid] || {};
+		graphic.text = title.value.trim();
+		graphic.role = role.value.trim();
+		graphic.color = color.value;
+		graphic.badge = badge.value;
+		graphic.side = side.value;
+		graphic.enter = enter.value;
+		graphic.exit = exit.value;
+		session.showDraft.titles[sid] = graphic;
 		updateShowLayout();
 	};
 	clear.onclick = function () {
+		delete session.showDraft.titles[stage.dataset.selected];
 		title.value = "";
 		role.value = "";
-		title.oninput();
+		updateShowLayout();
 		title.focus();
 	};
 	var inputs = editor.querySelectorAll('input[type="range"]');
@@ -59616,13 +59750,21 @@ function selectShowTile(tile) {
 	var graphic = session.showDraft.titles[tile.dataset.sid];
 	var title = getById("showTitle");
 	if (changed || document.activeElement !== title) {
-		title.value = graphic ? graphic.text : "";
+		title.value = graphic && graphic.text || "";
 	}
 	var role = getById("showRole");
 	if (changed || document.activeElement !== role) {
 		role.value = graphic && graphic.role || "";
 	}
-	getById("showColor").value = graphic ? graphic.color : "#ff7138";
+	getById("showColor").value = graphic && graphic.color || "#ff7138";
+	getById("showBadge").value = graphic && graphic.badge || "none";
+	getById("showBadgeSide").value = graphic && graphic.side || "before";
+	getById("showBadgeSide").disabled = getById("showBadge").value === "none";
+	getById("showEnter").value = graphic && graphic.enter || "fade";
+	getById("showExit").value = graphic && graphic.exit || "fade";
+	var toggle = getById("showPlateToggle");
+	toggle.disabled = !tile.hasCaption && !(graphic && (graphic.text || graphic.role));
+	updatePlateButton(toggle, !!tile.item.text);
 	getById("showClear").disabled = !graphic;
 	var frame = tile.item.framing || { zoom: 100, x: 50, y: 50 };
 	var values = [frame.zoom, frame.x, frame.y];
@@ -59638,6 +59780,10 @@ function drawShowPreview(people, layout) {
 	applyShowBackdrop(stage, session.showDraft);
 	var focused = stage.contains(document.activeElement);
 	var selected = null;
+	var plates = new Map();
+	[].forEach.call(stage.children, function (button) {
+		plates.set(button.dataset.sid, button.lastChild);
+	});
 	stage.innerHTML = "";
 	people.forEach(function (person) {
 		var item = layout[person.sid];
@@ -59650,6 +59796,7 @@ function drawShowPreview(people, layout) {
 		tile.title = person.name;
 		tile.setAttribute("aria-label", person.name);
 		tile.item = item;
+		tile.hasCaption = !!person.caption && !person.screen;
 		tile.style.left = item.x + "%";
 		tile.style.top = item.y + "%";
 		tile.style.width = item.w + "%";
@@ -59661,7 +59808,8 @@ function drawShowPreview(people, layout) {
 		applyShowFrame(canvas, item);
 		tile.appendChild(canvas);
 		var label = document.createElement("div");
-		if (item.text) {
+		if (item.text || item.plateHidden) {
+			label = plates.get(person.sid) || label;
 			drawShowPlate(label, item, stage.clientWidth * item.w / 100, stage.clientHeight * item.h / 100);
 		} else {
 			label.textContent = person.name;
@@ -59756,10 +59904,29 @@ function setupShowLayout() {
 			var current = session.showDraft || session.showLayout;
 			if (choice === "names" || choice === "rounded") {
 				current[choice] = !current[choice];
+				if (choice === "names" && current.titles) {
+					// Return automatic captions to the Names switch. Keep custom plates independent.
+					Object.keys(current.titles).forEach(function (sid) {
+						var graphic = current.titles[sid];
+						if (!graphic.text && !graphic.role) {
+							delete graphic.visible;
+						}
+					});
+				}
 			} else {
 				current.mode = choice;
 			}
 			saveShowLayout();
+		};
+		row.appendChild(button);
+	});
+	["show", "hide"].forEach(function (action) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.id = "plate-" + action + "-all";
+		setDirectorIcon(button, action === "show" ? "plateOn" : "plateOff", getTranslation(button.id));
+		button.onclick = function () {
+			setPlateVisibility(null, action === "show");
 		};
 		row.appendChild(button);
 	});
@@ -59862,11 +60029,22 @@ function buildShowLayout(people, mode, main, choice) {
 		}
 		if (choice.titles && Object.prototype.hasOwnProperty.call(choice.titles, person.sid)) {
 			var graphic = choice.titles[person.sid];
-			item.text = graphic.text || person.caption || graphic.role;
-			item.subtitle = graphic.text || person.caption ? graphic.role : "";
+			if (graphic.text || graphic.role || (graphic.visible && !person.screen)) {
+				item.text = graphic.text || person.caption || graphic.role;
+				item.subtitle = graphic.text || person.caption ? graphic.role : "";
+			}
 			item.accent = graphic.color;
+			item.badge = graphic.badge;
+			item.badgeSide = graphic.side;
+			item.plateIn = graphic.enter;
+			item.plateOut = graphic.exit;
+			if (graphic.visible === false) {
+				item.plateHidden = true;
+				delete item.text;
+				delete item.subtitle;
+			}
 		}
-		if (item.text) {
+		if (item.text || item.plateHidden) {
 			item.plate = choice.plate || "dark";
 			item.textPosition = "86%";
 		}
@@ -59966,7 +60144,7 @@ function updateShowLayout() {
 			solo = person;
 		}
 	});
-	if (choice.mode !== "grid" || choice.names || choice.rounded || choice.order || choice.frames) {
+	if (choice.mode !== "grid" || choice.names || choice.rounded || choice.order || choice.frames || choice.titles) {
 		layout = showComposition(choice, people, main);
 	}
 
@@ -60002,6 +60180,30 @@ function updateShowLayout() {
 }
 
 function drawShowLayout(people, main, choice) {
+	var shown = 0;
+	var available = 0;
+	[].forEach.call(getById("guestFeeds").children, function (card) {
+		var parts = card.directorCard;
+		if (!parts || !parts.show || !parts.plateButton) {
+			return;
+		}
+		var sid = parts.show.dataset.sid;
+		var person = people.find(function (guest) { return guest.sid === sid; });
+		var graphic = choice.titles && choice.titles[sid] || {};
+		var custom = graphic.text || graphic.role;
+		var enabled = person && card.classList.contains("director-on-show") && (custom || (person.caption && !person.screen));
+		parts.plateButton.classList.toggle("hidden", !enabled);
+		if (enabled) {
+			var visible = graphic.visible === false ? false : !!(graphic.visible || custom || choice.names);
+			updatePlateButton(parts.plateButton, visible);
+			available++;
+			if (visible) {
+				shown++;
+			}
+		}
+	});
+	getById("plate-show-all").disabled = shown === available;
+	getById("plate-hide-all").disabled = !shown;
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
 		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);

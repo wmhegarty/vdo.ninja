@@ -1511,3 +1511,53 @@
 	margin-bottom: 0.32em;
 	background: var(--plate-accent);
 }
+
+.director-room #directorlayout #directorShowLayout > button[id^="plate-"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 34px;
+	padding: 0;
+}
+.director-room #directorShowLayout button[id^="plate-"]:disabled {
+	opacity: 0.4;
+}
+.director-room #guestFeeds .director-actions .director-plate.hidden {
+	display: none !important;
+}
+.director-room #guestFeeds .director-plate[aria-pressed="true"],
+.director-room #showGraphic #showPlateToggle[aria-pressed="true"] {
+	color: var(--dr-accent);
+	border-color: var(--dr-accent);
+}
+.director-room #showEditor .show-plate-options {
+	margin-top: 5px;
+}
+.director-room #showEditor .show-plate-options select {
+	box-sizing: border-box;
+	flex: 1 1 0;
+	min-width: 0;
+	height: 30px;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 7px;
+	background: var(--dr-raised);
+	color: var(--dr-text);
+	font: inherit;
+	padding: 3px 6px;
+}
+.show-plate > b > i {
+	display: inline-flex;
+	vertical-align: -0.09em;
+}
+.show-plate > b > i:not(.plate-after) {
+	margin-right: 0.32em;
+}
+.show-plate > b > i.plate-after {
+	margin-left: 0.32em;
+}
+.show-plate > b > i svg {
+	width: 0.9em;
+	height: 0.9em;
+	stroke-width: 2;
+}
