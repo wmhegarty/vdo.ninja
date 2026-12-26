@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=10" />
-		<link rel="stylesheet" href="./director-room.css?ver=23" />
+		<link rel="stylesheet" href="./director-room.css?ver=24" />
 		<link rel="stylesheet" href="./brand/brand.css" />
 		<script type="text/javascript" src="./brand/brand.js"></script>
 		<script type="text/javascript" src="./site-brand.js?ver=2"></script>
@@ -223,39 +223,61 @@
 				<select id="showTransition"></select>
 			</div>
 			<div class="show-editor-row" id="showLook">
+				<label id="showBackgroundLabel" for="showBackdrop"></label>
 				<select id="showBackdrop"></select>
 				<input type="color" id="showBase" value="#102647">
-				<select id="showStyle"></select>
 			</div>
 			<div id="showStage"></div>
 			<p id="showHint"></p>
 			<div id="showFraming">
-				<div class="show-editor-row">
-					<strong id="showSelected"></strong>
-					<button type="button" id="showFit"></button>
-					<button type="button" id="showReset"></button>
+				<div id="showSections">
+					<button type="button" aria-controls="showPlatePanel" aria-pressed="true"></button>
+					<button type="button" aria-controls="showCameraPanel" aria-pressed="false"></button>
 				</div>
-				<div class="show-editor-row" id="showGraphic">
-					<button type="button" id="showPlateToggle"></button>
-					<input type="text" id="showTitle" maxlength="60" autocomplete="off">
-					<input type="color" id="showColor" value="#ff7138">
-					<button type="button" id="showClear"></button>
+				<div id="showPlatePanel">
+					<div id="showPlateDefaults">
+						<div class="show-editor-row show-plate-options">
+							<label for="showStyle" id="showStyleLabel"></label>
+							<select id="showStyle"></select>
+						</div>
+						<label><span></span><input type="range" id="showGlobalOpacity" min="0" max="100"><output></output></label>
+					</div>
+					<div class="show-editor-row">
+						<strong id="showSelected"></strong>
+						<button type="button" id="showPlateToggle"></button>
+						<button type="button" id="showPlateReset"></button>
+					</div>
+					<div class="show-editor-row" id="showGraphic">
+						<input type="text" id="showTitle" maxlength="60" autocomplete="off">
+						<input type="color" id="showColor" value="#ff7138">
+						<button type="button" id="showClear"></button>
+					</div>
+					<input type="text" id="showRole" maxlength="72" autocomplete="off">
+					<label id="showOpacityRow"><span></span><input type="range" id="showOpacity" min="0" max="100"><output for="showOpacity"></output></label>
+					<div class="show-editor-row show-plate-options">
+						<input type="file" id="showLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+						<button type="button" id="showUpload"></button>
+						<select id="showBadge"></select>
+						<select id="showBadgeSide"></select>
+					</div>
+					<div class="show-editor-row show-plate-options">
+						<select id="showEnter"></select>
+						<select id="showExit"></select>
+					</div>
+					<label><span></span><input type="range" id="showSize" min="50" max="200" step="5"><output></output></label>
+					<label><span></span><input type="range" id="showLeft" min="0" max="100"><output></output></label>
+					<label><span></span><input type="range" id="showTop" min="0" max="100"><output></output></label>
 				</div>
-				<input type="text" id="showRole" maxlength="72" autocomplete="off">
-				<label id="showOpacityRow"><span></span><input type="range" id="showOpacity" min="0" max="100"><output for="showOpacity"></output></label>
-				<div class="show-editor-row show-plate-options">
-					<input type="file" id="showLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-					<button type="button" id="showUpload"></button>
-					<select id="showBadge"></select>
-					<select id="showBadgeSide"></select>
+				<div id="showCameraPanel" class="hidden">
+					<div class="show-editor-row">
+						<strong id="showCameraLabel"></strong>
+						<button type="button" id="showFit"></button>
+						<button type="button" id="showReset"></button>
+					</div>
+					<label><span></span><input type="range" min="100" max="300" step="5" id="showZoom"><output></output></label>
+					<label><span></span><input type="range" min="0" max="100" id="showHorizontal"><output></output></label>
+					<label><span></span><input type="range" min="0" max="100" id="showVertical"><output></output></label>
 				</div>
-				<div class="show-editor-row show-plate-options">
-					<select id="showEnter"></select>
-					<select id="showExit"></select>
-				</div>
-				<label><span></span><input type="range" min="100" max="300" step="5" id="showZoom"><output></output></label>
-				<label><span></span><input type="range" min="0" max="100" id="showHorizontal"><output></output></label>
-				<label><span></span><input type="range" min="0" max="100" id="showVertical"><output></output></label>
 			</div>
 		</section>
 		<div id="guestView" class="hidden" role="group">
@@ -3753,7 +3775,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14331" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14332" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1133" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.
