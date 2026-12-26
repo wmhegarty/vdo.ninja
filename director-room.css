@@ -988,6 +988,7 @@
 		width: 100%;
 	}
 	.director-room #directorTop button {
+		padding-inline: 5px;
 		flex: 1;
 	}
 	.director-room #head4 {

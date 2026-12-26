@@ -184,6 +184,9 @@ var miscTranslations = {
 	"mute-in-scene": "mute in scene",
 	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
+	"director-share-app": "Share app",
+	"director-share-help": "Choose the app window you want to share. Keep this tab open, then return to Director and put the shared screen on the show.",
+	"director-share-window": "Choose an app window in a separate browser tab",
 	"director-invite": "Invite guests",
 	"director-reconnecting": "Reconnecting to the room…",
 	"director-waiting-control": "Another director controls this room.",
@@ -58881,6 +58884,26 @@ function setupDirectorRoom() {
 	}
 	getById("directorShowLink").innerText = getTranslation("director-show-link");
 	getById("directorInvite").innerText = getTranslation("director-invite");
+	var share = getById("directorShareApp");
+	var invite = getById("director_block_1").dataset.raw;
+	if (session.screensharebutton && invite) {
+		// Join as a separate screen guest so the director can stay off camera.
+		var link = new URL(invite);
+		link.searchParams.delete("miconly");
+		link.searchParams.set("screenshare", "");
+		link.searchParams.set("displaysurface", "window");
+		link.searchParams.set("screensharevideoonly", "");
+		link.searchParams.set("audiodevice", "0");
+		link.searchParams.set("view", "");
+		link.searchParams.set("label", getTranslation("guest-view-shared-screen"));
+		share.dataset.link = link.href;
+		share.innerText = getTranslation("director-share-app");
+		share.title = getTranslation("director-share-window");
+		share.classList.remove("hidden");
+		share.onclick = function () {
+			window.open(share.dataset.link, "_blank", "noopener,noreferrer");
+		};
+	}
 	setupDirectorPanels();
 	getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
 	getById("press2talk").querySelector("span").removeAttribute("data-translate"); // or a language file that loads later replaces it

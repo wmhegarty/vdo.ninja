@@ -8197,7 +8197,10 @@ async function main() {
 				miniTranslate(getById("add_camera"), "join-room-with-camera", "Join Room with Camera");
 			}
 			miniTranslate(getById("add_screen"), "share-screen-with-room", "Screenshare with Room");
-			if (!session.director && session.scene === false && !session.autostart && !session.dataMode && !session.cleanOutput) {
+			if (session.screenshare && session.screenshareVideoOnly && session.displaySurface === "window") {
+				miniTranslate(getById("add_screen"), "director-share-app", "Share app");
+				getById("container-2").querySelector(".info-box").textContent = getTranslation("director-share-help");
+			} else if (!session.director && session.scene === false && !session.autostart && !session.dataMode && !session.cleanOutput) {
 				if (session.videoDevice !== 0 && session.audioDevice !== 0 && !session.optionalMicOnly) {
 					miniTranslate(getById("add_camera"), "guest-set-up-devices", "Set up camera and mic");
 				}
