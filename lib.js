@@ -303,6 +303,8 @@ var miscTranslations = {
 	"director-layout-one": "One person",
 	"director-layout-rounded": "Rounded corners",
 	"director-layout-who-large": "Who is large",
+	"director-share-left": "App left",
+	"director-share-right": "App right",
 	"director-share-people": "App + people",
 	"director-share-only": "App only",
 	"director-layout-who-shown": "Who to show",
@@ -60700,8 +60702,9 @@ function buildShowLayout(people, mode, main, choice) {
 			return person !== main;
 		});
 		var mainWidth = main.screen ? 78 : others.length > 4 ? 60 : 67;
-		place(main, 0, 0, mainWidth, 100, 0.6);
-		placeRows(others, mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
+		var appRight = main.screen && choice.share && choice.share.side === "right";
+		place(main, appRight ? 100 - mainWidth : 0, 0, mainWidth, 100, 0.6);
+		placeRows(others, appRight ? 0 : mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
 	} else {
 		var columns = Math.ceil(Math.sqrt(people.length));
 		placeRows(people, 0, 100, columns, mode === "mosaic" ? 100 : 100 / columns);
@@ -60844,11 +60847,16 @@ function drawShowLayout(people, main, choice) {
 		var label = document.createElement("span");
 		label.textContent = app.name;
 		group.appendChild(label);
-		["host", "one"].forEach(function (presentation) {
+		["left", "right", "only"].forEach(function (position) {
 			var button = document.createElement("button");
 			button.type = "button";
-			button.textContent = getTranslation(presentation === "host" ? "director-share-people" : "director-share-only");
+			button.textContent = getTranslation("director-share-" + position);
+			var presentation = position === "only" ? "one" : "host";
 			var active = choice.share && choice.share.sid === app.sid && choice.share.mode === presentation;
+			if (presentation === "host") {
+				button.title = getTranslation("director-share-people") + " · " + button.textContent;
+				active = active && (choice.share.side || "left") === position;
+			}
 			button.setAttribute("aria-pressed", !!active);
 			button.onclick = function () {
 				if (!getShowPeople(choice).some(function (person) { return person.screen && person.sid === app.sid; })) {
@@ -60860,6 +60868,9 @@ function drawShowLayout(people, main, choice) {
 					delete choice.share;
 				} else {
 					choice.share = { sid: app.sid, mode: presentation };
+					if (presentation === "host") {
+						choice.share.side = position;
+					}
 				}
 				saveShowLayout();
 			};
