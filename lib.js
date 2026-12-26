@@ -204,6 +204,19 @@ var miscTranslations = {
 	"director-unmute": "Unmute",
 	"director-put-on": "Put on show",
 	"director-take-off": "Take off",
+	"show-edit": "Preview & edit",
+	"show-preview": "Preview",
+	"show-apply": "Apply to show",
+	"show-cancel": "Cancel",
+	"show-reset": "Reset framing",
+	"show-zoom": "Zoom",
+	"show-horizontal": "Horizontal",
+	"show-vertical": "Vertical",
+	"show-fit": "Fit",
+	"show-fill": "Fill",
+	"show-empty": "Put a guest on the show to preview the layout.",
+	"show-swap": "Drag to swap guests or use the arrow keys. Select a guest to adjust framing.",
+	"show-select": "Select a guest to adjust framing.",
 	"director-layout": "Show layout",
 	"director-layout-grid": "Grid",
 	"director-layout-host": "Host large",
@@ -10589,6 +10602,11 @@ function updateMixerRun(e = false) {
 			} else {
 				vid.style.clipPath = "";
 			}
+			}
+
+			var showItem = layout && vid.dataset.sid && layout[vid.dataset.sid];
+			if ((showItem && showItem.framing) || vid.classList.contains("show-framed")) {
+				applyShowFrame(vid, showItem);
 			}
 
 			if (session.colorVideosBackground) {
@@ -58791,7 +58809,7 @@ function setupDirectorRoom() {
 				return;
 			}
 		}
-		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", ".director-selected .director-close"];
+		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", ".director-selected .director-close", "#showCancel"];
 		for (var j = 0; j < selectors.length; j++) {
 			var close = document.querySelector(selectors[j]);
 			if (close && close.getClientRects().length) {
@@ -59138,6 +59156,278 @@ function updateDirectorSpeakers() {
 // Show layout: how the people on the show are arranged in the show link. It uses the same layout message as the mixer page.
 // Plain Grid sends nothing, which leaves the feed to arrange itself.
 
+// Use the same crop inside the preview tile and the mixer's clipped video holder.
+function applyShowFrame(media, item) {
+	var frame = item && item.framing;
+	if (!frame || !item.c) {
+		media.classList.remove("show-framed");
+		media.style.removeProperty("--show-size");
+		media.style.removeProperty("--show-left");
+		media.style.removeProperty("--show-top");
+		media.style.removeProperty("--show-x");
+		media.style.removeProperty("--show-y");
+		return;
+	}
+	var size = Math.max(100, Math.min(300, Number(frame.zoom) || 100));
+	var x = Number.isFinite(frame.x) ? Math.max(0, Math.min(100, frame.x)) : 50;
+	var y = Number.isFinite(frame.y) ? Math.max(0, Math.min(100, frame.y)) : 50;
+	media.style.setProperty("--show-size", size + "%");
+	media.style.setProperty("--show-left", (100 - size) * x / 100 + "%");
+	media.style.setProperty("--show-top", (100 - size) * y / 100 + "%");
+	media.style.setProperty("--show-x", x + "%");
+	media.style.setProperty("--show-y", y + "%");
+	media.classList.add("show-framed");
+}
+
+function setupShowEditor(edit) {
+	var editor = getById("showEditor");
+	var stage = getById("showStage");
+	var apply = getById("showApply");
+	var cancel = getById("showCancel");
+	var reset = getById("showReset");
+	var fit = getById("showFit");
+	getById("showPreviewTitle").textContent = getTranslation("show-preview");
+	apply.textContent = getTranslation("show-apply");
+	cancel.textContent = getTranslation("show-cancel");
+	reset.textContent = getTranslation("show-reset");
+	var inputs = editor.querySelectorAll("input");
+	var labels = ["show-zoom", "show-horizontal", "show-vertical"];
+	inputs.forEach(function (input, i) {
+		input.previousElementSibling.textContent = getTranslation(labels[i]);
+		input.oninput = function () {
+			var tile = stage.querySelector('[aria-pressed="true"]');
+			if (!tile) {
+				return;
+			}
+			input.nextElementSibling.textContent = input.value + "%";
+			tile.item.c = true;
+			tile.item.framing = { zoom: Number(inputs[0].value), x: Number(inputs[1].value), y: Number(inputs[2].value) };
+			session.showDraft.frames[tile.dataset.sid] = tile.item.framing;
+			applyShowFrame(tile.firstChild, tile.item);
+		};
+	});
+
+	function finish(commit) {
+		if (!session.showDraft) {
+			return;
+		}
+		if (commit) {
+			session.showLayout = session.showDraft;
+		}
+		session.showDraft = null;
+		stage.innerHTML = "";
+		editor.classList.add("hidden");
+		edit.setAttribute("aria-expanded", "false");
+		edit.focus();
+		if (commit) {
+			saveShowLayout();
+		} else {
+			updateShowLayout();
+		}
+	}
+
+	edit.onclick = function () {
+		if (session.showDraft) {
+			finish(false);
+			return;
+		}
+		var draft = JSON.parse(JSON.stringify(session.showLayout));
+		draft.frames = Object.assign(Object.create(null), draft.frames);
+		session.showDraft = draft;
+		edit.setAttribute("aria-expanded", "true");
+		editor.classList.remove("hidden");
+		updateShowLayout();
+	};
+	cancel.onclick = function () { finish(false); };
+	apply.onclick = function () { finish(true); };
+	reset.onclick = function () {
+		delete session.showDraft.frames[stage.dataset.selected];
+		updateShowLayout();
+	};
+	fit.onclick = function () {
+		var tile = stage.querySelector('[aria-pressed="true"]');
+		if (!tile) {
+			return;
+		}
+		var frame = tile.item.framing || session.showDraft.frames[tile.dataset.sid] || { zoom: 100, x: 50, y: 50 };
+		frame.fit = tile.item.c;
+		session.showDraft.frames[tile.dataset.sid] = frame;
+		updateShowLayout();
+	};
+
+	function swap(from, to) {
+		if (!from || !to || from === to || !stage.contains(from) || !stage.contains(to)) {
+			return;
+		}
+		var draft = session.showDraft;
+		var a = from.dataset.sid;
+		var b = to.dataset.sid;
+		var order = [].map.call(stage.children, function (button) { return button.dataset.sid; });
+		if (order.indexOf(a) < 0 || order.indexOf(b) < 0) {
+			return;
+		}
+		if (stage.firstChild.item.w > 50 && (from === stage.firstChild || to === stage.firstChild)) {
+			draft.mode = "host";
+			draft.main = from === stage.firstChild ? b : a;
+		}
+		draft.order = order.map(function (sid) {
+			return sid === a ? b : sid === b ? a : sid;
+		});
+		stage.dataset.selected = a;
+		updateShowLayout();
+	}
+
+	stage.onpointerdown = function (event) {
+		var tile = event.target.closest("button");
+		if (!tile || !event.isPrimary || event.button !== 0) {
+			return;
+		}
+		selectShowTile(tile);
+		tile.setPointerCapture(event.pointerId);
+	};
+	stage.onpointermove = function (event) {
+		var tile = event.target.closest("button");
+		if (!tile || !tile.hasPointerCapture(event.pointerId)) {
+			return;
+		}
+		var hit = document.elementFromPoint(event.clientX, event.clientY);
+		var target = hit && hit.closest("button");
+		[].forEach.call(stage.children, function (button) {
+			button.classList.toggle("show-target", button === target && button !== tile);
+		});
+	};
+	stage.onpointerup = function (event) {
+		var tile = event.target.closest("button");
+		if (tile && tile.hasPointerCapture(event.pointerId)) {
+			var hit = document.elementFromPoint(event.clientX, event.clientY);
+			swap(tile, hit && hit.closest("button"));
+		}
+	};
+	stage.onlostpointercapture = function () {
+		var target = stage.querySelector(".show-target");
+		if (target) {
+			target.classList.remove("show-target");
+		}
+	};
+	stage.onclick = function (event) {
+		var tile = event.target.closest("button");
+		if (tile) {
+			selectShowTile(tile);
+		}
+	};
+	stage.onkeydown = function (event) {
+		var tile = event.target.closest("button");
+		if (tile && ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].indexOf(event.key) !== -1) {
+			event.preventDefault();
+			var back = event.key === "ArrowLeft" || event.key === "ArrowUp";
+			swap(tile, back ? tile.previousElementSibling : tile.nextElementSibling);
+		}
+	};
+}
+
+function selectShowTile(tile) {
+	var stage = getById("showStage");
+	stage.dataset.selected = tile.dataset.sid;
+	[].forEach.call(stage.children, function (button) {
+		button.setAttribute("aria-pressed", button === tile);
+	});
+	getById("showSelected").textContent = tile.title;
+	getById("showFit").textContent = getTranslation(tile.item.c ? "show-fit" : "show-fill");
+	var frame = tile.item.framing || { zoom: 100, x: 50, y: 50 };
+	var values = [frame.zoom, frame.x, frame.y];
+	getById("showFraming").querySelectorAll("input").forEach(function (input, i) {
+		input.disabled = !tile.item.c;
+		input.value = values[i];
+		input.nextElementSibling.textContent = input.value + "%";
+	});
+}
+
+function drawShowPreview(people, layout) {
+	var stage = getById("showStage");
+	var focused = stage.contains(document.activeElement);
+	var selected = null;
+	stage.innerHTML = "";
+	people.forEach(function (person) {
+		var item = layout[person.sid];
+		if (!item) {
+			return;
+		}
+		var tile = document.createElement("button");
+		tile.type = "button";
+		tile.dataset.sid = person.sid;
+		tile.title = person.name;
+		tile.setAttribute("aria-label", person.name);
+		tile.item = item;
+		tile.style.left = item.x + "%";
+		tile.style.top = item.y + "%";
+		tile.style.width = item.w + "%";
+		tile.style.height = item.h + "%";
+		tile.style.borderRadius = item.rounded ? "8px" : "0";
+		var canvas = document.createElement("canvas");
+		canvas.hidden = true;
+		canvas.style.objectFit = item.c ? "cover" : "contain";
+		applyShowFrame(canvas, item);
+		tile.appendChild(canvas);
+		var label = document.createElement("span");
+		label.textContent = item.text || person.name;
+		label.className = item.text ? "show-caption" : "show-tag";
+		tile.appendChild(label);
+		if (person.sid === stage.dataset.selected) {
+			selected = tile;
+		}
+		if (item.x < 1 && item.w > 50) {
+			stage.prepend(tile);
+		} else {
+			stage.appendChild(tile);
+		}
+	});
+	getById("showApply").disabled = !stage.firstChild;
+	getById("showFraming").classList.toggle("hidden", !stage.firstChild);
+	getById("showHint").textContent = getTranslation(!stage.firstChild ? "show-empty" : stage.children.length > 1 ? "show-swap" : "show-select");
+	if (stage.firstChild) {
+		selected = selected || stage.firstChild;
+		selectShowTile(selected);
+		if (focused) {
+			selected.focus();
+		}
+	}
+}
+
+// Draw existing camera frames only while editing. No second connection or audio playback.
+function paintShowPreview() {
+	var stage = getById("showStage");
+	if (!stage.getClientRects().length) {
+		return;
+	}
+	var sources = new Map();
+	[].forEach.call(getById("guestFeeds").children, function (card) {
+		if (card.directorCard && card.directorCard.show) {
+			sources.set(card.directorCard.show.dataset.sid, card.querySelector("video"));
+		}
+	});
+	stage.querySelectorAll("canvas").forEach(function (canvas) {
+		var video = sources.get(canvas.parentElement.dataset.sid);
+		var unavailable = !video || !video.videoWidth || !video.videoHeight || video.readyState < 2;
+		if (canvas.hidden !== unavailable) {
+			canvas.hidden = unavailable;
+		}
+		if (unavailable) {
+			return;
+		}
+		var scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+		var width = Math.round(video.videoWidth * scale);
+		var height = Math.round(video.videoHeight * scale);
+		if (canvas.width !== width || canvas.height !== height) {
+			canvas.width = width;
+			canvas.height = height;
+		}
+		var context = canvas.getContext("2d");
+		if (context) {
+			context.drawImage(video, 0, 0, width, height);
+		}
+	});
+}
+
 function setupShowLayout() {
 	var saved = getStorage("directorShowLayout");
 	session.showLayout = { mode: "grid", main: false, names: false, rounded: false };
@@ -59164,22 +59454,36 @@ function setupShowLayout() {
 		button.dataset.layout = choice;
 		setDirectorIcon(button, choice, getTranslation("director-layout-" + choice));
 		button.onclick = function () {
+			var current = session.showDraft || session.showLayout;
 			if (choice === "names" || choice === "rounded") {
-				session.showLayout[choice] = !session.showLayout[choice];
+				current[choice] = !current[choice];
 			} else {
-				session.showLayout.mode = choice;
+				current.mode = choice;
 			}
 			saveShowLayout();
 		};
 		row.appendChild(button);
 	});
+	var edit = document.createElement("button");
+	edit.type = "button";
+	edit.id = "showEdit";
+	edit.textContent = getTranslation("show-edit");
+	edit.setAttribute("aria-controls", "showEditor");
+	edit.setAttribute("aria-expanded", "false");
+	row.appendChild(edit);
 	var people = document.createElement("div");
 	people.id = "directorShowMain";
 	row.appendChild(people);
 	getById("directorlayout").insertBefore(row, getById("guestFeeds"));
+	row.after(getById("showEditor"));
+	setupShowEditor(edit);
 }
 
 function saveShowLayout() {
+	if (session.showDraft) {
+		updateShowLayout();
+		return;
+	}
 	session.showLayout.roomid = session.roomid;
 	if (session.roomLook) {
 		setStorage("directorShowLayout", session.showLayout, 12); // lasts through this show; the next one starts with the room's own layout
@@ -59189,7 +59493,7 @@ function saveShowLayout() {
 	updateShowLayout();
 }
 
-function getShowPeople() {
+function getShowPeople(choice) {
 	var people = [];
 	[].forEach.call(getById("guestFeeds").children, function (card) {
 		if (!card.directorCard || !card.classList.contains("director-on-show")) {
@@ -59207,10 +59511,17 @@ function getShowPeople() {
 			solo: !!(solo && solo.classList.contains("pressed"))
 		});
 	});
+	if (choice.order) {
+		people.sort(function (a, b) {
+			var first = choice.order.indexOf(a.sid);
+			var second = choice.order.indexOf(b.sid);
+			return (first < 0 ? choice.order.length : first) - (second < 0 ? choice.order.length : second);
+		});
+	}
 	return people;
 }
 
-function getShowMain(people) {
+function getShowMain(people, choice) {
 	// The chosen person, then the director, then whoever is first.
 	var main = people[0];
 	people.forEach(function (person) {
@@ -59219,27 +59530,34 @@ function getShowMain(people) {
 		}
 	});
 	people.forEach(function (person) {
-		if (person.sid === session.showLayout.main) {
+		if (person.sid === choice.main) {
 			main = person;
 		}
 	});
 	return main;
 }
 
-function buildShowLayout(people, mode, main) {
+function buildShowLayout(people, mode, main, choice) {
 	// Positions are percentages of the feed, which is taken to be 16:9.
 	var layout = {};
 	var place = function (person, x, y, w, h, gap) {
 		var item = { x: x + gap, y: y + gap * 1.78, w: w - gap * 2, h: h - gap * 3.56, z: 0, animated: 400 };
 		// Fill the space, unless that would cut into a shared screen or the head of someone on an upright phone.
 		item.c = !(person.screen || (person.upright && w * 16 > h * 9));
-		if (session.showLayout.rounded && gap) {
+		if (choice.rounded && gap) {
 			item.rounded = 18;
 		}
-		if (session.showLayout.names && person.caption && !person.screen) {
+		if (choice.names && person.caption && !person.screen) {
 			item.text = person.caption;
 			item.textPosition = "91%";
 			item.fontSize = w < 40 ? "3.2vh" : "4.4vh";
+		}
+		if (choice.frames && Object.prototype.hasOwnProperty.call(choice.frames, person.sid)) {
+			var frame = choice.frames[person.sid];
+			item.c = !frame.fit;
+			if (item.c) {
+				item.framing = frame;
+			}
 		}
 		layout[person.sid] = item;
 	};
@@ -59272,37 +59590,55 @@ function buildShowLayout(people, mode, main) {
 	return layout;
 }
 
-function updateShowLayout() {
-	var choice = session.showLayout;
-	var people = getShowPeople();
-	var mode = choice.mode;
-	var main = getShowMain(people);
+function showComposition(choice, people, main) {
+	if (!people.length) {
+		return false;
+	}
 	var solo = false;
 	var screens = people.filter(function (person) {
 		return person.screen;
 	});
 	people.forEach(function (person) {
 		if (person.solo) {
-			solo = person; // Full screen on a card comes before the layout
+			solo = person;
 		}
 	});
+	if (solo) {
+		return buildShowLayout(people, "one", solo, choice);
+	}
+	if (choice.mode === "grid" && screens.length === 1) {
+		return buildShowLayout(people, "host", screens[0], choice);
+	}
+	return buildShowLayout(people, choice.mode, main, choice);
+}
 
-	// Redraw the buttons only when something changed, so that keyboard focus stays put.
-	var state = JSON.stringify([choice, people, main && main.sid]);
+function updateShowLayout() {
+	var choice = session.showLayout;
+	var people = getShowPeople(choice);
+	var main = getShowMain(people, choice);
+	var draft = session.showDraft;
+	var state = JSON.stringify([choice, draft, people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
-		drawShowLayout(people, main);
+		if (draft) {
+			var preview = getShowPeople(draft);
+			var primary = getShowMain(preview, draft);
+			drawShowLayout(preview, primary, draft);
+			drawShowPreview(preview, showComposition(draft, preview, primary));
+		} else {
+			drawShowLayout(people, main, choice);
+		}
 	}
 
 	var layout = false;
-	if (people.length && (mode !== "grid" || choice.names || choice.rounded)) {
-		if (solo) {
-			layout = buildShowLayout(people, "one", solo);
-		} else if (mode === "grid" && screens.length === 1) {
-			layout = buildShowLayout(people, "host", screens[0]); // as the feed does by itself
-		} else {
-			layout = buildShowLayout(people, mode, main);
+	var solo = false;
+	people.forEach(function (person) {
+		if (person.solo) {
+			solo = person;
 		}
+	});
+	if (choice.mode !== "grid" || choice.names || choice.rounded || choice.order || choice.frames) {
+		layout = showComposition(choice, people, main);
 	}
 
 	var msg = { layout: layout };
@@ -59331,10 +59667,12 @@ function updateShowLayout() {
 			viewer.showLayoutAt = now;
 		}
 	}
+	if (draft) {
+		paintShowPreview();
+	}
 }
 
-function drawShowLayout(people, main) {
-	var choice = session.showLayout;
+function drawShowLayout(people, main, choice) {
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
 		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
@@ -59355,7 +59693,7 @@ function drawShowLayout(people, main) {
 		button.innerText = person.name;
 		button.setAttribute("aria-pressed", person === main);
 		button.onclick = function () {
-			session.showLayout.main = person.sid;
+			choice.main = person.sid;
 			saveShowLayout();
 		};
 		row.appendChild(button);

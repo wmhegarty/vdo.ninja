@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=10" />
-		<link rel="stylesheet" href="./director-room.css?ver=15" />
+		<link rel="stylesheet" href="./director-room.css?ver=16" />
 		<link rel="stylesheet" href="./brand/brand.css" />
 		<script type="text/javascript" src="./brand/brand.js"></script>
 		<script type="text/javascript" src="./site-brand.js?ver=2"></script>
@@ -210,6 +210,25 @@
 		<div id="directorConnection" class="hidden" role="status"></div>
 		<div id="directorNotice" class="hidden" role="status"></div>
 		<div id="directorShowLayout" role="group"></div>
+		<section id="showEditor" class="hidden">
+			<div class="show-editor-row">
+				<strong id="showPreviewTitle"></strong>
+				<button type="button" id="showCancel"></button>
+				<button type="button" id="showApply"></button>
+			</div>
+			<div id="showStage"></div>
+			<p id="showHint"></p>
+			<div id="showFraming">
+				<div class="show-editor-row">
+					<strong id="showSelected"></strong>
+					<button type="button" id="showFit"></button>
+					<button type="button" id="showReset"></button>
+				</div>
+				<label><span></span><input type="range" min="100" max="300" step="5" id="showZoom"><output></output></label>
+				<label><span></span><input type="range" min="0" max="100" id="showHorizontal"><output></output></label>
+				<label><span></span><input type="range" min="0" max="100" id="showVertical"><output></output></label>
+			</div>
+		</section>
 		<div id="guestView" class="hidden" role="group">
 			<button type="button" id="guestViewEveryone" aria-pressed="true" onclick="setGuestView('everyone');" data-translate="guest-view-everyone">Everyone</button>
 			<button type="button" id="guestViewSpeaker" aria-pressed="false" onclick="setGuestView('speaker');" data-translate="guest-view-speaker">Speaker</button>
@@ -3705,7 +3724,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14322" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14323" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1133" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

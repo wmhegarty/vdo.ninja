@@ -1195,3 +1195,164 @@
 		padding-inline: 8px;
 	}
 }
+
+/* The mixer and the editor clip the same enlarged image at the tile edge. */
+.holder > video.show-framed,
+#showStage canvas.show-framed {
+	position: absolute !important;
+	width: var(--show-size) !important;
+	height: var(--show-size) !important;
+	max-width: none !important;
+	max-height: none !important;
+	left: var(--show-left) !important;
+	top: var(--show-top) !important;
+	margin-left: 0;
+	object-fit: cover !important;
+	object-position: var(--show-x) var(--show-y) !important;
+}
+.director-room #directorlayout #showEdit {
+	margin-left: auto;
+	white-space: nowrap;
+}
+.director-room #directorlayout #showEdit[aria-expanded="true"] {
+	border-color: var(--dr-accent);
+}
+.director-room #showEditor {
+	box-sizing: border-box;
+	max-width: 760px;
+	padding: 10px;
+	margin: 0 0 16px;
+	background: var(--dr-surface);
+	border: 1px solid var(--dr-control-line);
+	border-radius: 12px;
+	color: var(--dr-text);
+	font: 13px/1.4 var(--dr-font);
+}
+.director-room #showEditor .show-editor-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.director-room #showEditor strong {
+	flex: 1;
+	white-space: nowrap;
+	min-width: 50px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.director-room #directorlayout #showEditor button {
+	margin: 0;
+	font-size: 12px;
+	min-height: 30px;
+	padding: 5px 9px;
+}
+.director-room #directorlayout #showEditor #showApply {
+	background: var(--dr-accent);
+	color: #121212;
+	font-weight: 600;
+}
+.director-room #showApply:disabled {
+	opacity: 0.5;
+}
+.director-room #showStage {
+	position: relative;
+	margin-top: 10px;
+	overflow: hidden;
+	background: #050505;
+	border-radius: 6px;
+}
+.director-room #showStage::before {
+	content: "";
+	display: block;
+	padding-top: 56.25%;
+}
+.director-room #showStage:empty {
+	display: none;
+}
+.director-room #directorlayout #showEditor #showStage button {
+	position: absolute;
+	display: block;
+	min-height: 0;
+	min-width: 0;
+	overflow: hidden;
+	border: none;
+	padding: 0;
+	background: #171717;
+	color: white;
+	touch-action: none;
+	user-select: none;
+	cursor: grab;
+}
+.director-room #showStage button[aria-pressed="true"]::after,
+.director-room #showStage button.show-target::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	border: 2px solid var(--dr-accent);
+	border-radius: inherit;
+}
+.director-room #showStage button.show-target::after {
+	border-color: white;
+	background: #ffffff22;
+}
+.director-room #showStage canvas {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.director-room #showStage span {
+	position: absolute;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	pointer-events: none;
+}
+.director-room #showStage canvas:not([hidden]) + .show-tag {
+	display: none;
+}
+.director-room #showStage .show-tag {
+	top: 5px;
+	left: 5px;
+	max-width: 80%;
+	padding: 2px 5px;
+	border-radius: 4px;
+	background: #000a;
+	font-size: 11px;
+}
+.director-room #showStage .show-caption {
+	top: 91%;
+	left: 0;
+	transform: translateY(-50%);
+	width: 100%;
+	text-shadow: 1px 1px 2px black;
+}
+.director-room #showHint {
+	margin: 8px 0;
+	color: var(--dr-soft);
+	font-size: 12px;
+}
+.director-room #showFraming label {
+	display: grid;
+	grid-template-columns: minmax(74px, auto) 1fr 42px;
+	align-items: center;
+	gap: 8px;
+	margin-top: 6px;
+	font-size: 12px;
+}
+.director-room #showFraming input {
+	width: 100%;
+	min-width: 0;
+	margin: 0;
+	accent-color: var(--dr-accent);
+}
+.director-room #showFraming output {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
