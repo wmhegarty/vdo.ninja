@@ -59681,6 +59681,16 @@ function selectDirectorCard(selected) {
 }
 
 function updateDirectorConnection() {
+	var feeds = getById("guestFeeds");
+	var connected = session.director && session.directorState === true && !session.taintedSession &&
+		session.ws && session.ws.readyState === WebSocket.OPEN && !session.joiningRoom;
+	if (connected && session.roomid) {
+		if (feeds.dataset.connectedRoom !== session.roomid) {
+			feeds.dataset.connectedRoom = session.roomid;
+		}
+	} else if (feeds.dataset.connectedRoom) {
+		delete feeds.dataset.connectedRoom;
+	}
 	if (!session.siteSignaling || session.wssSetViaUrl || session.noRoomClaim || session.directorView || !session.director || session.taintedSession) {
 		return;
 	}
