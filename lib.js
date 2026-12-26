@@ -59130,18 +59130,27 @@ function setupDirectorRoom() {
 	var feeds = getById("guestFeeds");
 	var sections = document.createElement("div");
 	sections.id = "directorSections";
+	feeds.collapseKey = "directorCollapse:" + session.roomid;
+	var state = getStorage(feeds.collapseKey) || {};
+	if (!Array.isArray(state.exceptions)) {
+		state.exceptions = [];
+	}
+	feeds.collapseState = state;
 	feeds.before(sections);
 	["show", "backstage"].forEach(function (section) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.className = "director-feed-heading";
-		button.setAttribute("aria-expanded", "true");
+		feeds.classList.toggle("collapse-" + section, !!state[section]);
+		button.setAttribute("aria-expanded", !state[section]);
 		button.appendChild(document.createTextNode(getTranslation(section === "show" ? "director-on-show" : "director-backstage-heading")));
 		var count = document.createElement("span");
 		count.id = "director-count-" + section;
 		button.appendChild(count);
 		button.onclick = function () {
 			var collapsed = feeds.classList.toggle("collapse-" + section);
+			state[section] = collapsed;
+			setStorage(feeds.collapseKey, state);
 			button.setAttribute("aria-expanded", !collapsed);
 			updateDirectorHeadings();
 		};
@@ -59152,6 +59161,9 @@ function setupDirectorRoom() {
 	previews.id = "directorTogglePreviews";
 	previews.onclick = function () {
 		var collapse = previews.getAttribute("aria-expanded") === "true";
+		state.all = collapse;
+		state.exceptions = [];
+		setStorage(feeds.collapseKey, state);
 		feeds.querySelectorAll(".director-preview-toggle").forEach(function (button) {
 			setDirectorPreviewCollapsed(button.parentNode, collapse);
 		});
@@ -59333,12 +59345,23 @@ function setupDirectorCard(card) {
 	parts.previewToggle.className = "director-preview-toggle";
 	parts.previewToggle.onclick = function (event) {
 		event.stopPropagation();
-		setDirectorPreviewCollapsed(card, !card.classList.contains("preview-collapsed"));
+		var feeds = getById("guestFeeds");
+		var state = feeds.collapseState;
+		var collapsed = !card.classList.contains("preview-collapsed");
+		setDirectorPreviewCollapsed(card, collapsed);
+		if (parts.previewKey) {
+			var index = state.exceptions.indexOf(parts.previewKey);
+			if (index !== -1) {
+				state.exceptions.splice(index, 1);
+			}
+			if (collapsed !== !!state.all) {
+				state.exceptions.push(parts.previewKey);
+			}
+			setStorage(feeds.collapseKey, state);
+		}
 		updateDirectorHeadings();
 	};
 	card.insertBefore(parts.previewToggle, controls);
-	var previews = getById("directorTogglePreviews");
-	setDirectorPreviewCollapsed(card, !previews.disabled && previews.getAttribute("aria-expanded") === "false");
 
 	parts.name = document.createElement("button");
 	parts.name.type = "button";
@@ -59497,6 +59520,21 @@ function updateDirectorSourceName(card, choice) {
 
 function updateDirectorCard(card) {
 	var parts = card.directorCard;
+	// Native app stream IDs change on each share. Remember the capture slot instead.
+	var sid = parts.show && parts.show.dataset.sid;
+	var capture = sid && directorCaptureForStream(sid);
+	var key = sid ? "stream:" + sid : "";
+	if (capture) {
+		key = "app:" + capture.stop.dataset.slot;
+	} else if (card.id === "container_director" || card.id === "container_screen_director") {
+		key = card.id;
+	}
+	if (parts.previewKey !== key) {
+		parts.previewKey = key;
+		var state = getById("guestFeeds").collapseState;
+		var exception = state.exceptions.indexOf(key) !== -1;
+		setDirectorPreviewCollapsed(card, exception ? !state.all : !!state.all);
+	}
 	var named = parts.label && !parts.label.classList.contains("addALabel");
 	var name = guestPersonName(card.dataset.UUID);
 	var peer = session.rpcs[card.dataset.UUID];
