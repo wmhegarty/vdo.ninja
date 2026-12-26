@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=10" />
-		<link rel="stylesheet" href="./director-room.css?ver=18" />
+		<link rel="stylesheet" href="./director-room.css?ver=19" />
 		<link rel="stylesheet" href="./brand/brand.css" />
 		<script type="text/javascript" src="./brand/brand.js"></script>
 		<script type="text/javascript" src="./site-brand.js?ver=2"></script>
@@ -222,6 +222,11 @@
 				<button type="button" id="showDelete"></button>
 				<select id="showTransition"></select>
 			</div>
+			<div class="show-editor-row" id="showLook">
+				<select id="showBackdrop"></select>
+				<input type="color" id="showBase" value="#102647">
+				<select id="showStyle"></select>
+			</div>
 			<div id="showStage"></div>
 			<p id="showHint"></p>
 			<div id="showFraming">
@@ -232,9 +237,10 @@
 				</div>
 				<div class="show-editor-row" id="showGraphic">
 					<input type="text" id="showTitle" maxlength="60" autocomplete="off">
-					<input type="color" id="showColor" value="#151515">
+					<input type="color" id="showColor" value="#ff7138">
 					<button type="button" id="showClear"></button>
 				</div>
+				<input type="text" id="showRole" maxlength="72" autocomplete="off">
 				<label><span></span><input type="range" min="100" max="300" step="5" id="showZoom"><output></output></label>
 				<label><span></span><input type="range" min="0" max="100" id="showHorizontal"><output></output></label>
 				<label><span></span><input type="range" min="0" max="100" id="showVertical"><output></output></label>
@@ -3735,7 +3741,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14325" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14326" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1133" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

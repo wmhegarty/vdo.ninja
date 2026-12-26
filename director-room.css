@@ -1265,10 +1265,14 @@
 .director-room #showEditor .show-editor-row button:disabled {
 	opacity: 0.45;
 }
+.director-room #showLook,
 .director-room #showTools,
 .director-room #showGraphic {
 	margin-top: 7px;
 }
+.director-room #showEditor #showLook select,
+.director-room #showEditor #showLook input,
+.director-room #showEditor #showRole,
 .director-room #showEditor #showTools select,
 .director-room #showEditor #showGraphic input {
 	box-sizing: border-box;
@@ -1287,6 +1291,7 @@
 	flex: 1 1 95px;
 	width: 0;
 }
+.director-room #showEditor #showLook #showBase,
 .director-room #showEditor #showGraphic #showColor {
 	flex: 0 0 32px;
 	width: 32px;
@@ -1357,7 +1362,7 @@
 	height: 100%;
 	pointer-events: none;
 }
-.director-room #showStage span {
+.director-room #showStage .show-tag {
 	position: absolute;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -1375,17 +1380,6 @@
 	border-radius: 4px;
 	background: #000a;
 	font-size: 11px;
-}
-.director-room #showStage .show-caption {
-	top: 91%;
-	left: 0;
-	transform: translateY(-50%);
-	width: 100%;
-	text-shadow: 1px 1px 2px black;
-}
-.director-room #showStage .show-lower-third {
-	top: 86%;
-	line-height: 1.45;
 }
 .director-room #showHint {
 	margin: 8px 0;
@@ -1415,4 +1409,105 @@
 .director-room #showFraming output {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
+}
+
+.director-room #showLook select {
+	flex: 1 1 0;
+	width: 0;
+}
+.director-room #showRole {
+	width: 100%;
+	margin-top: 5px !important;
+}
+.director-room #showBase:disabled {
+	opacity: 0.35;
+}
+
+/* Shared show artwork for the output and the Director monitor. */
+#gridlayout[data-show-backdrop],
+.director-room #showStage[data-show-backdrop] {
+	background: var(--show-base) !important;
+}
+[data-show-backdrop="studio"] {
+	--show-pattern: radial-gradient(ellipse at 18% -25%, #88ceff70, transparent 60%), radial-gradient(ellipse at 100% 110%, #000a, transparent 72%);
+}
+[data-show-backdrop="aurora"] {
+	--show-pattern: radial-gradient(ellipse at 0 90%, #00e6cc99, transparent 56%), radial-gradient(ellipse at 85% 0, #966affbb, transparent 60%), linear-gradient(125deg, transparent 40%, #02071988);
+}
+[data-show-backdrop="slate"] {
+	--show-pattern: linear-gradient(130deg, #ffffff1a 16%, transparent 16% 72%, #0003 72%), linear-gradient(36deg, #0004 24%, transparent 24% 76%, #ffffff12 76%);
+}
+#gridlayout[data-show-backdrop],
+.director-room #showStage[data-show-backdrop] {
+	background-image: var(--show-pattern, none) !important;
+}
+#gridlayout .show-plate,
+.director-room #showStage .show-plate {
+	position: absolute;
+	z-index: 10;
+	bottom: 6%;
+	left: 4%;
+	box-sizing: border-box;
+	max-width: 92%;
+	padding: 0.38em 0.85em 0.42em 0.65em;
+	border-radius: 0.08em 0.24em 0.24em 0.08em;
+	border-left: 0.14em solid var(--plate-accent);
+	background: linear-gradient(110deg, #10151ff7, #121721e8);
+	box-shadow: 0 0.16em 0.55em #0004;
+	color: #fff;
+	font-family: "Geist", sans-serif;
+	text-align: left;
+	text-transform: none;
+	text-shadow: none;
+	pointer-events: none;
+}
+.show-plate > b,
+.show-plate > small {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.show-plate > b {
+	font-size: 1em;
+	font-weight: 680;
+	line-height: 1.15;
+	letter-spacing: -0.026em;
+}
+.show-plate > small {
+	font-size: 0.62em;
+	font-weight: 450;
+	letter-spacing: 0.015em;
+	line-height: 1.3;
+	margin-top: 0.19em;
+	opacity: 0.86;
+}
+.show-plate > small:empty {
+	display: none;
+}
+#gridlayout .plate-light,
+.director-room #showStage .plate-light {
+	background: #fafbfdf7;
+	color: #121a28;
+}
+#gridlayout .plate-minimal,
+.director-room #showStage .plate-minimal {
+	background: linear-gradient(transparent, #000b);
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	max-width: 100%;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	text-shadow: 0 0.06em 0.25em #000b;
+	padding: 1.7em 4% 0.8em;
+}
+.plate-minimal::before {
+	content: "";
+	display: block;
+	width: 2.1em;
+	height: 0.11em;
+	margin-bottom: 0.32em;
+	background: var(--plate-accent);
 }

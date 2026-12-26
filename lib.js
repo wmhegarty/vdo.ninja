@@ -215,8 +215,20 @@ var miscTranslations = {
 	"show-cut": "Cut",
 	"show-move": "Move · 0.4s",
 	"show-slow": "Move · 0.8s",
-	"show-title": "Custom lower third",
-	"show-color": "Lower third background",
+	"show-title": "Display name",
+	"show-role": "Title or affiliation (optional)",
+	"show-color": "Nameplate accent",
+	"show-backdrop": "Show background",
+	"show-base": "Background color",
+	"show-transparent": "Transparent",
+	"show-solid": "Solid color",
+	"show-studio": "Studio glow",
+	"show-aurora": "Aurora",
+	"show-slate": "Faceted slate",
+	"show-style": "Lower third style",
+	"show-dark": "Onyx",
+	"show-light": "Pearl",
+	"show-minimal": "Headline",
 	"show-clear": "Clear custom lower third",
 	"show-edit": "Preview & edit",
 	"show-preview": "Preview",
@@ -9932,6 +9944,8 @@ function updateMixerRun(e = false) {
 			getById("retryimage").style.display = "none";
 		} catch (e) { }
 	}
+	var firstSlot = layout && layout[Object.keys(layout)[0]];
+	applyShowBackdrop(playarea, firstSlot);
 	mediaPool.forEach(vid => {
 		try {
 			if (!vid || !("id" in vid)) {
@@ -10050,6 +10064,9 @@ function updateMixerRun(e = false) {
 					}
 
 					textOverlayConfig = {
+						plate: layout[vid.dataset.sid].plate,
+						subtitle: layout[vid.dataset.sid].subtitle,
+						accent: layout[vid.dataset.sid].accent,
 						text: layout[vid.dataset.sid].text,
 						textColor: layout[vid.dataset.sid].textColor,
 						fontSize: layout[vid.dataset.sid].fontSize,
@@ -10162,7 +10179,15 @@ function updateMixerRun(e = false) {
 			} else {
 				container.style.transition = "";
 			}
-			applyLayoutTextOverlayStyles(textOverlay, textOverlayConfig, animated, skipAnimation);
+			if (textOverlay && textOverlayConfig && textOverlayConfig.plate) {
+				drawShowPlate(textOverlay, textOverlayConfig, width, height);
+			} else {
+				if (textOverlay && textOverlay.classList.contains("show-plate")) {
+					textOverlay.className = "textOverlay";
+					textOverlay.style.cssText = "";
+				}
+				applyLayoutTextOverlayStyles(textOverlay, textOverlayConfig, animated, skipAnimation);
+			}
 
 			if (layout) {
 				//////////////////  NOT ANIMATED - CONTAINER ; width/height/z-index/cover///////////////
@@ -59181,6 +59206,32 @@ function updateDirectorSpeakers() {
 // Show layout: how the people on the show are arranged in the show link. It uses the same layout message as the mixer page.
 // Plain Grid sends nothing, which leaves the feed to arrange itself.
 
+// Preview and OBS use the same artwork. Only local styles and hex colors enter the scene.
+function applyShowBackdrop(area, look) {
+	if (look && ["solid", "studio", "aurora", "slate"].indexOf(look.backdrop) !== -1) {
+		area.dataset.showBackdrop = look.backdrop;
+		area.style.setProperty("--show-base", /^#[0-9a-f]{6}$/i.test(look.base) ? look.base : "#102647");
+	} else if (area.dataset.showBackdrop) {
+		delete area.dataset.showBackdrop;
+		area.style.removeProperty("--show-base");
+	}
+}
+
+function drawShowPlate(label, item, width, height) {
+	var style = item.plate === "light" || item.plate === "minimal" ? item.plate : "dark";
+	if (!label.classList.contains("show-plate")) {
+		label.style.cssText = "";
+		label.textContent = "";
+		label.appendChild(document.createElement("b"));
+		label.appendChild(document.createElement("small"));
+	}
+	label.className = "textOverlay show-plate plate-" + style;
+	label.style.setProperty("--plate-accent", /^#[0-9a-f]{6}$/i.test(item.accent) ? item.accent : "#ff7138");
+	label.style.fontSize = Math.min(height * 0.12, Math.max(9, Math.min(width * 0.043, height * 0.072, 0.03 * width + 1))) + "px";
+	label.firstChild.textContent = item.text;
+	label.lastChild.textContent = item.subtitle || "";
+}
+
 // Use the same crop inside the preview tile and the mixer's clipped video holder.
 function applyShowFrame(media, item) {
 	var frame = item && item.framing;
@@ -59219,6 +59270,10 @@ function setupShowEditor(edit) {
 	var save = getById("showSave");
 	var remove = getById("showDelete");
 	var transition = getById("showTransition");
+	var backdrop = getById("showBackdrop");
+	var base = getById("showBase");
+	var style = getById("showStyle");
+	var role = getById("showRole");
 	var title = getById("showTitle");
 	var color = getById("showColor");
 	var clear = getById("showClear");
@@ -59226,6 +59281,25 @@ function setupShowEditor(edit) {
 	setDirectorIcon(save, "save", getTranslation("show-save"));
 	setDirectorIcon(remove, "trash", getTranslation("show-delete"));
 	setDirectorIcon(clear, "close", getTranslation("show-clear"));
+	[backdrop, style, base].forEach(function (control, i) {
+		control.title = getTranslation(["show-backdrop", "show-style", "show-base"][i]);
+		control.setAttribute("aria-label", control.title);
+	});
+	["transparent", "solid", "studio", "aurora", "slate"].forEach(function (name) {
+		backdrop.add(new Option(getTranslation("show-" + name), name));
+	});
+	["dark", "light", "minimal"].forEach(function (name) {
+		style.add(new Option(getTranslation("show-" + name), name));
+	});
+	backdrop.onchange = style.onchange = base.oninput = function () {
+		base.disabled = backdrop.value === "transparent";
+		session.showDraft.backdrop = backdrop.value;
+		session.showDraft.base = base.value;
+		session.showDraft.plate = style.value;
+		updateShowLayout();
+	};
+	role.placeholder = getTranslation("show-role");
+	role.setAttribute("aria-label", role.placeholder);
 	title.placeholder = getTranslation("show-title");
 	title.setAttribute("aria-label", title.placeholder);
 	color.title = getTranslation("show-color");
@@ -59245,6 +59319,10 @@ function setupShowEditor(edit) {
 		draft.frames = Object.assign(Object.create(null), draft.frames);
 		draft.titles = Object.assign(Object.create(null), draft.titles);
 		session.showDraft = draft;
+		backdrop.value = draft.backdrop || "transparent";
+		base.value = draft.base || "#102647";
+		base.disabled = backdrop.value === "transparent";
+		style.value = draft.plate || "dark";
 		transition.value = typeof draft.duration === "number" ? draft.duration : 400;
 		session.showLayoutState = null;
 		updateShowLayout();
@@ -59301,10 +59379,10 @@ function setupShowEditor(edit) {
 			storePresets(saved.filter(function (entry) { return entry.name !== name; }), "");
 		}
 	};
-	title.oninput = color.oninput = function () {
+	title.oninput = role.oninput = color.oninput = function () {
 		var sid = stage.dataset.selected;
-		if (title.value.trim()) {
-			session.showDraft.titles[sid] = { text: title.value.trim(), color: color.value };
+		if (title.value.trim() || role.value.trim()) {
+			session.showDraft.titles[sid] = { text: title.value.trim(), role: role.value.trim(), color: color.value };
 		} else {
 			delete session.showDraft.titles[sid];
 		}
@@ -59312,6 +59390,7 @@ function setupShowEditor(edit) {
 	};
 	clear.onclick = function () {
 		title.value = "";
+		role.value = "";
 		title.oninput();
 		title.focus();
 	};
@@ -59538,7 +59617,11 @@ function selectShowTile(tile) {
 	if (changed || document.activeElement !== title) {
 		title.value = graphic ? graphic.text : "";
 	}
-	getById("showColor").value = graphic ? graphic.color : "#151515";
+	var role = getById("showRole");
+	if (changed || document.activeElement !== role) {
+		role.value = graphic && graphic.role || "";
+	}
+	getById("showColor").value = graphic ? graphic.color : "#ff7138";
 	getById("showClear").disabled = !graphic;
 	var frame = tile.item.framing || { zoom: 100, x: 50, y: 50 };
 	var values = [frame.zoom, frame.x, frame.y];
@@ -59551,6 +59634,7 @@ function selectShowTile(tile) {
 
 function drawShowPreview(people, layout) {
 	var stage = getById("showStage");
+	applyShowBackdrop(stage, session.showDraft);
 	var focused = stage.contains(document.activeElement);
 	var selected = null;
 	stage.innerHTML = "";
@@ -59575,21 +59659,18 @@ function drawShowPreview(people, layout) {
 		canvas.style.objectFit = item.c ? "cover" : "contain";
 		applyShowFrame(canvas, item);
 		tile.appendChild(canvas);
-		var label = document.createElement("span");
-		label.textContent = item.text || person.name;
-		label.className = item.text ? "show-caption" : "show-tag";
-		if (item.textBackground) {
-			label.classList.add("show-lower-third");
-			label.style.fontSize = Math.max(7, stage.clientHeight * parseFloat(item.fontSize) / 100) + "px";
-			label.style.backgroundColor = item.textBackground;
-			label.style.color = item.textColor;
-			label.style.textShadow = "none";
+		var label = document.createElement("div");
+		if (item.text) {
+			drawShowPlate(label, item, stage.clientWidth * item.w / 100, stage.clientHeight * item.h / 100);
+		} else {
+			label.textContent = person.name;
+			label.className = "show-tag";
 		}
 		tile.appendChild(label);
 		if (person.sid === stage.dataset.selected) {
 			selected = tile;
 		}
-		if (item.x < 1 && item.y < 2 && item.w > 50) {
+		if (item.y < 6 && item.w > 50) {
 			stage.prepend(tile);
 		} else {
 			stage.appendChild(tile);
@@ -59771,26 +59852,38 @@ function buildShowLayout(people, mode, main, choice) {
 		if (choice.rounded && gap) {
 			item.rounded = 18;
 		}
+		if (choice.backdrop && choice.backdrop !== "transparent") {
+			item.backdrop = choice.backdrop;
+			item.base = choice.base;
+		}
 		if (choice.names && person.caption && !person.screen) {
 			item.text = person.caption;
-			item.textPosition = "91%";
-			item.fontSize = w < 40 ? "3.2vh" : "4.4vh";
 		}
 		if (choice.titles && Object.prototype.hasOwnProperty.call(choice.titles, person.sid)) {
 			var graphic = choice.titles[person.sid];
-			item.text = graphic.text;
+			item.text = graphic.text || person.caption || graphic.role;
+			item.subtitle = graphic.text || person.caption ? graphic.role : "";
+			item.accent = graphic.color;
+		}
+		if (item.text) {
+			item.plate = choice.plate || "dark";
 			item.textPosition = "86%";
-			item.fontSize = Math.min(4, h * 0.08, w * 2.6 / graphic.text.length) + "vh";
-			item.textBackground = graphic.color;
-			var rgb = parseInt(graphic.color.slice(1), 16);
-			var brightness = (rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114;
-			item.textColor = brightness > 145000 ? "#111111" : "#ffffff";
 		}
 		if (choice.frames && Object.prototype.hasOwnProperty.call(choice.frames, person.sid)) {
 			var frame = choice.frames[person.sid];
 			item.c = !frame.fit;
 			if (item.c) {
 				item.framing = frame;
+			}
+		}
+		if (item.backdrop) {
+			// Leave a safe area around the picture, including single-person shots.
+			item.x = 3 + item.x * 0.94;
+			item.y = 4 + item.y * 0.92;
+			item.w *= 0.94;
+			item.h *= 0.92;
+			if (choice.rounded) {
+				item.rounded = 18;
 			}
 		}
 		layout[person.sid] = item;
@@ -59852,7 +59945,7 @@ function updateShowLayout() {
 	var main = getShowMain(people, choice);
 	var draft = session.showDraft;
 	// Pan and zoom update the canvas directly. Keep the captured tile mounted during a drag.
-	var state = JSON.stringify([choice, draft && [draft.mode, draft.order, draft.main, draft.names, draft.rounded, draft.titles], people]);
+	var state = JSON.stringify([choice, draft && [draft.mode, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, getById("showStage").clientWidth], people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
 		if (draft) {
