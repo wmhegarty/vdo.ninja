@@ -176,6 +176,8 @@
 .director-room #directorlayout #directorSections .director-feed-heading {
 	grid-column: 1 / -1;
 	display: flex;
+	justify-content: flex-start;
+	text-align: left;
 	align-items: center;
 	gap: 8px;
 	padding: 3px 2px;
