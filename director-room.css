@@ -216,6 +216,7 @@
 .director-room #guestFeeds > .vidcon.director-selected {
 	border-color: var(--dr-text);
 }
+.director-room #guestFeeds #videoScreenContainer_director,
 .director-room #guestFeeds [id^="videoContainer_"] {
 	position: relative !important;
 	height: 0;
@@ -224,6 +225,7 @@
 	overflow: hidden;
 	background: var(--dr-raised);
 }
+.director-room #guestFeeds #videoScreenContainer_director > video,
 .director-room #guestFeeds [id^="videoContainer_"] > video,
 .director-room #guestFeeds [id^="videoContainer_"] > canvas,
 .director-room #guestFeeds [id^="videoContainer_"] > iframe {

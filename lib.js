@@ -184,6 +184,8 @@ var miscTranslations = {
 	"mute-in-scene": "mute in scene",
 	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
+	"director-stop-app": "Stop sharing",
+	"director-share-native": "Share a window and its app audio with the room",
 	"director-share-app": "Share app",
 	"director-share-help": "Choose the app window you want to share. Keep this tab open, then return to Director and put the shared screen on the show.",
 	"director-share-window": "Choose an app window in a separate browser tab",
@@ -24050,6 +24052,7 @@ async function directAudioChannel(ele, event, director = false) {
 function directEnable(ele, event, director = false) {
 	// A directing room only is controlled by the Director, with the exception of MUTE.
 	var scene = ele.dataset.scene;
+	var directorCard = director && (ele.closest(".vidcon") || getById("container_director"));
 	if (!(event.ctrlKey || event.metaKey)) {
 		if (ele.value == 1) {
 			ele.value = 0;
@@ -24060,7 +24063,7 @@ function directEnable(ele, event, director = false) {
 			}
 			if (director) {
 				var cc = 0;
-				getById("container_director")
+				directorCard
 					.querySelectorAll('[data-action-type="addToScene"]')
 					.forEach(ge => {
 						if (ge.value == 1) {
@@ -24068,8 +24071,8 @@ function directEnable(ele, event, director = false) {
 						}
 					});
 				if (!cc) {
-					getById("container_director").style.backgroundColor = null;
-					getById("container_director").classList.remove("containerGreen");
+					directorCard.style.backgroundColor = null;
+					directorCard.classList.remove("containerGreen");
 				}
 			} else {
 				var cc = 0;
@@ -24097,7 +24100,7 @@ function directEnable(ele, event, director = false) {
 				ele.children[1].innerHTML = "Remove";
 			}
 			if (director) {
-				getById("container_director").classList.add("containerGreen");
+				directorCard.classList.add("containerGreen");
 			} else {
 				getById("container_" + ele.dataset.UUID).classList.add("containerGreen");
 			}
@@ -58853,6 +58856,83 @@ function setupDirectorPanels() {
 	});
 }
 
+// The Mac dock supplies window frames and planar stereo PCM for this document only.
+async function directorAppCapture(token, kind, data) {
+	var button = document.getElementById("directorShareApp");
+	if (!button || !token || button.dataset.captureToken !== token) {
+		return false;
+	}
+	var capture = button.capture;
+	if (kind === "stop") {
+		delete button.dataset.captureToken;
+		delete button.capture;
+		button.innerText = getTranslation("director-share-app");
+		if (capture) {
+			clearInterval(capture.refresh);
+			if (capture.stream && session.screenStream === capture.stream) {
+				stopSecondScreenshare();
+			}
+			capture.context.close();
+		}
+		return true;
+	}
+	if (!capture || session.taintedSession || (capture.stream && (session.screenStream !== capture.stream || !capture.stream.active))) {
+		return false;
+	}
+	if (kind === "audio") {
+		var context = capture.context;
+		if (!capture.stream || context.state !== "running" || capture.next > context.currentTime + 0.25) {
+			return true;
+		}
+		var bytes = atob(data);
+		var samples = new Uint8Array(bytes.length);
+		for (var i = 0; i < bytes.length; i++) {
+			samples[i] = bytes.charCodeAt(i);
+		}
+		var frames = bytes.length / 8;
+		var buffer = context.createBuffer(2, frames, 48000);
+		buffer.copyToChannel(new Float32Array(samples.buffer, 0, frames), 0);
+		buffer.copyToChannel(new Float32Array(samples.buffer, frames * 4, frames), 1);
+		var source = context.createBufferSource();
+		source.buffer = buffer;
+		source.connect(capture.output);
+		if (capture.next < context.currentTime) {
+			capture.next = context.currentTime + 0.06;
+		}
+		source.start(capture.next);
+		capture.next += buffer.duration;
+		return true;
+	}
+	var image = new Image();
+	image.src = "data:image/jpeg;base64," + data;
+	await image.decode();
+	if (button.capture !== capture) {
+		return false;
+	}
+	if (!capture.canvas) {
+		if (session.screenStream || (session.screenShareElement && session.screenShareElement.tagName === "IFRAME")) {
+			return false;
+		}
+		var canvas = document.createElement("canvas");
+		canvas.width = image.naturalWidth;
+		canvas.height = image.naturalHeight;
+		capture.canvas = canvas;
+		capture.stream = canvas.captureStream(24);
+		capture.stream.addTrack(capture.output.stream.getAudioTracks()[0]);
+		capture.stream.directorApp = true;
+		// A static window still needs a fresh frame for guests who join later.
+		capture.refresh = setInterval(function () {
+			if (Date.now() - capture.lastFrame >= 900) {
+				canvas.getContext("2d").drawImage(canvas, 0, 0);
+			}
+		}, 1000);
+		await createSecondStream(capture.stream);
+	}
+	capture.lastFrame = Date.now();
+	capture.canvas.getContext("2d").drawImage(image, 0, 0);
+	return session.screenStream === capture.stream;
+}
+
 function setupDirectorRoom() {
 	document.body.classList.add("director-room", "darktheme"); // the room is always dark, so its menus and chat need to match
 	if (!urlParams.has("morescenes")) {
@@ -58897,10 +58977,20 @@ function setupDirectorRoom() {
 		link.searchParams.set("view", "");
 		link.searchParams.set("label", getTranslation("guest-view-shared-screen"));
 		share.dataset.link = link.href;
+		share.dataset.nativeReady = "1";
 		share.innerText = getTranslation("director-share-app");
-		share.title = getTranslation("director-share-window");
+		share.title = getTranslation(share.dataset.nativeDock ? "director-share-native" : "director-share-window");
 		share.classList.remove("hidden");
 		share.onclick = function () {
+			if (share.dataset.nativeDock) {
+				if (share.dataset.captureToken && !share.capture && !session.screenStream && (!session.screenShareElement || session.screenShareElement.tagName === "VIDEO")) {
+					var context = new AudioContext({ sampleRate: 48000 });
+					share.capture = { context: context, output: context.createMediaStreamDestination(), next: 0 };
+					context.resume();
+					share.innerText = getTranslation("director-stop-app");
+				}
+				return;
+			}
 			window.open(share.dataset.link, "_blank", "noopener,noreferrer");
 		};
 	}
@@ -80344,6 +80434,10 @@ async function createSecondStream2(UUID) {
 	var tracks = session.screenStream.getTracks();
 
 	for (var i = 0; i < tracks.length; i++) {
+		// The dock sends this audio directly to the OBS mixer. Guests still hear it.
+		if (session.screenStream.directorApp && tracks[i].kind === "audio" && session.pcs[UUID].scene === "1") {
+			continue;
+		}
 		var track = tracks[i];
 
 		try {
@@ -80406,14 +80500,14 @@ async function createSecondStream2(UUID) {
 
 var screenshareTracks = {};
 var firsttime = true;
-async function createSecondStream() {
+async function createSecondStream(appStream) {
 	////////////////////////////  &sstype=3 ?
 	if (session.screenShareElement && session.screenShareElement.tagName === "IFRAME") {
 		return; // Mode 2 is using the secondary feed.
 	}
 	if (!session.screenStream) {
 		// adding a screen
-		if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+		if (!appStream && (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)) {
 			if (!session.cleanOutput) {
 				warnScreenShareUnsupported();
 			}
@@ -80613,8 +80707,8 @@ async function createSecondStream() {
 		log("sstype3 screen share");
 		log(constraints);
 
-		return navigator.mediaDevices
-			.getDisplayMedia(constraints)
+		var media = appStream ? Promise.resolve(appStream) : navigator.mediaDevices.getDisplayMedia(constraints);
+		return media
 			.then(async function (stream) {
 				try {
 					var constraint = {};
@@ -80626,7 +80720,7 @@ async function createSecondStream() {
 					if (overrideFramerate) {
 						constraint.frameRate = overrideFramerate;
 					}
-					if (Object.keys(constraint).length) {
+					if (!appStream && Object.keys(constraint).length) {
 						await stream.getVideoTracks()[0].applyConstraints({
 							advanced: [constraint]
 						});
@@ -80945,8 +81039,26 @@ function stopSecondScreenshare() {
 			}
 		});
 	}
-	if (document.getElementById("container_screen_director")) {
-		document.getElementById("container_screen_director")
+	if (session.screenStream && session.screenStream.directorApp) {
+		var card = document.getElementById("container_screen_director");
+		if (card) {
+			var show = card.querySelector('[data-action-type="addToScene"][data-scene="1"]');
+			if (show && show.value == 1) {
+				show.click();
+			}
+			var groups = card.querySelector("#groups");
+			if (groups) {
+				var owner = document.getElementById("controls_director") || getById("controlButtons");
+				owner.appendChild(groups);
+				groups.classList.toggle("hidden", owner.id === "controlButtons");
+			}
+			card.remove();
+		}
+		if (session.screenShareElement) {
+			session.screenShareElement.srcObject = null;
+			session.screenShareElement = false;
+		}
+		updateShowLayout();
 	}
 
 	session.screenStream = false;
