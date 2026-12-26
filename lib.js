@@ -59093,6 +59093,7 @@ function setupDirectorRoom() {
 					stop.title = getTranslation("director-stop-app");
 					stop.innerHTML = '<img width="22" height="22" alt="" src="./thirdparty/fontawesome/7.3.1/stop.svg"><span></span>';
 					capture.defaultName = getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
+					stop.dataset.audioName = capture.defaultName;
 					stop.lastChild.textContent = capture.defaultName;
 					stop.setAttribute("aria-label", stop.title + " " + stop.lastChild.textContent);
 					capture.stop = stop;
@@ -59439,6 +59440,11 @@ function updateDirectorAppName(card, choice) {
 	if (capture) {
 		clearTimeout(capture.timeout);
 		var stop = capture.stop;
+		// Draft names belong in the preview only until the director applies them.
+		var audioName = directorAppName(session.showLayout, sid, capture);
+		if (stop.dataset.audioName !== audioName) {
+			stop.dataset.audioName = audioName;
+		}
 		if (stop.lastChild.textContent !== name) {
 			stop.lastChild.textContent = name;
 			stop.setAttribute("aria-label", stop.title + " " + name);
