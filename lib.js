@@ -10013,7 +10013,10 @@ function updateMixerRun(e = false) {
 			getById("retryimage").style.display = "none";
 		} catch (e) { }
 	}
-	var firstSlot = layout && layout[Object.keys(layout)[0]];
+	var slots = layout && Object.keys(layout);
+	var firstSlot = layout && layout[slots[0]];
+	var previousMain = layout && playarea.singleShowSource && layout[playarea.singleShowSource];
+	playarea.singleShowSource = slots && slots.length === 1 ? slots[0] : "";
 	applyShowBackdrop(playarea, firstSlot);
 	mediaPool.forEach(vid => {
 		try {
@@ -10070,6 +10073,10 @@ function updateMixerRun(e = false) {
 				if (!(vid.dataset.sid && vid.dataset.sid in layout)) {
 
 					if (vid.container) {
+						if (vid.container.guestMotion) {
+							vid.container.guestMotion.cancel();
+							delete vid.container.guestMotion;
+						}
 						vid.container.style.display = "none";
 					}
 
@@ -10280,6 +10287,9 @@ function updateMixerRun(e = false) {
 				container.style.height = height + "px";
 				container.twidth = width;
 				container.theight = height;
+				if (previousMain && layout[vid.dataset.sid] !== previousMain) {
+					moveShowGuest(container, layout[vid.dataset.sid], previousMain);
+				}
 			} else {
 				container.style.left = offsetx + Math.floor((((i % rw) + 0) * w) / rw) + "px";
 				container.style.top = offsety + Math.floor(((Math.floor(i / rw) + 0) * h) / rh + hi) + "px";
@@ -59737,6 +59747,18 @@ function updateDirectorSpeakers() {
 // Plain Grid sends nothing, which leaves the feed to arrange itself.
 
 // Preview and OBS use the same artwork. Only local styles and hex colors enter the scene.
+function moveShowGuest(element, item, main) {
+	// A hidden guest has no starting bounds for the normal layout transition.
+	if (!element.animate || !item || !Number.isFinite(item.animated) || item.animated <= 0 || !(main.w > 50 && main.h > 85 && item.w > 0 && item.w < 50)) {
+		return;
+	}
+	var offset = main.x < item.x ? 100 - item.x : -item.x - item.w;
+	element.guestMotion = element.animate([{ transform: "translateX(" + (100 * offset / item.w) + "%)" }, { transform: "translateX(0)" }], {
+		duration: item.animated,
+		easing: "ease-in-out"
+	});
+}
+
 function applyShowBackdrop(area, look) {
 	if (look && ["solid", "studio", "aurora", "slate"].indexOf(look.backdrop) !== -1) {
 		area.dataset.showBackdrop = look.backdrop;
@@ -60774,6 +60796,8 @@ function drawShowPreview(people, layout) {
 	applyShowBackdrop(stage, session.showDraft);
 	var focused = stage.contains(document.activeElement);
 	var selected = null;
+	var previous = stage.children.length === 1 ? stage.firstChild : null;
+	var main = previous && layout[previous.dataset.sid];
 	var plates = new Map();
 	[].forEach.call(stage.children, function (button) {
 		plates.set(button.dataset.sid, button.lastChild);
@@ -60816,6 +60840,15 @@ function drawShowPreview(people, layout) {
 			label.className = "show-tag";
 		}
 		tile.appendChild(label);
+		if (main && main.w > 50 && main.h > 85 && people.length > 1) {
+			if (item !== main) {
+				moveShowGuest(tile, item, main);
+			} else if (tile.animate && item.animated && main.w < previous.item.w) {
+				tile.animate([previous.style, tile.style].map(function (style) {
+					return { left: style.left, top: style.top, width: style.width, height: style.height };
+				}), { duration: item.animated, easing: "ease-in-out" });
+			}
+		}
 		if (person.sid === stage.dataset.selected) {
 			selected = tile;
 		}
