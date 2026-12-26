@@ -1247,13 +1247,60 @@
 	min-height: 30px;
 	padding: 5px 9px;
 }
+.director-room #directorlayout #showEditor .show-editor-row button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 32px;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	font-size: 21px;
+	line-height: 1;
+}
+.director-room #showEditor .show-editor-row svg {
+	width: 17px;
+	height: 17px;
+}
+.director-room #showEditor .show-editor-row button:disabled {
+	opacity: 0.45;
+}
+.director-room #showTools,
+.director-room #showGraphic {
+	margin-top: 7px;
+}
+.director-room #showEditor #showTools select,
+.director-room #showEditor #showGraphic input {
+	box-sizing: border-box;
+	min-width: 0;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 7px;
+	background: var(--dr-raised);
+	color: var(--dr-text);
+	font: inherit;
+	padding: 3px 6px;
+	height: 32px;
+	margin: 0;
+}
+.director-room #showPresets,
+.director-room #showTitle {
+	flex: 1 1 95px;
+	width: 0;
+}
+.director-room #showEditor #showGraphic #showColor {
+	flex: 0 0 32px;
+	width: 32px;
+	padding: 2px;
+	cursor: pointer;
+}
+.director-room #showTransition {
+	max-width: 42%;
+	text-overflow: ellipsis;
+}
 .director-room #directorlayout #showEditor #showApply {
 	background: var(--dr-accent);
 	color: #121212;
 	font-weight: 600;
-}
-.director-room #showApply:disabled {
-	opacity: 0.5;
 }
 .director-room #showStage {
 	position: relative;
@@ -1336,6 +1383,10 @@
 	width: 100%;
 	text-shadow: 1px 1px 2px black;
 }
+.director-room #showStage .show-lower-third {
+	top: 86%;
+	line-height: 1.45;
+}
 .director-room #showHint {
 	margin: 8px 0;
 	color: var(--dr-soft);
@@ -1343,13 +1394,19 @@
 }
 .director-room #showFraming label {
 	display: grid;
-	grid-template-columns: minmax(74px, auto) 1fr 42px;
+	grid-template-columns: 21px 1fr 38px;
 	align-items: center;
 	gap: 8px;
 	margin-top: 6px;
 	font-size: 12px;
 }
-.director-room #showFraming input {
+.director-room #showFraming label svg {
+	display: block;
+	width: 17px;
+	height: 17px;
+	color: var(--dr-soft);
+}
+.director-room #showFraming input[type="range"] {
 	width: 100%;
 	min-width: 0;
 	margin: 0;
