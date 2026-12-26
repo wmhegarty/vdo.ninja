@@ -302,6 +302,8 @@ var miscTranslations = {
 	"director-layout-side": "Side by side",
 	"director-layout-one": "One person",
 	"director-layout-rounded": "Rounded corners",
+	"director-host-left": "Host left",
+	"director-host-right": "Host right",
 	"director-layout-who-large": "Who is large",
 	"director-share-left": "App left",
 	"director-share-right": "App right",
@@ -60102,7 +60104,10 @@ function setupShowEditor(edit) {
 			return;
 		}
 		if (stage.firstChild.item.w > 50 && (from === stage.firstChild || to === stage.firstChild)) {
-			delete draft.share;
+			if (draft.share) {
+				draft.hostSide = draft.share.side || "left";
+				delete draft.share;
+			}
 			draft.mode = "host";
 			draft.main = from === stage.firstChild ? b : a;
 		}
@@ -60489,7 +60494,7 @@ function setupShowLayout() {
 				if ((!current.share && current.mode === choice) || (people.pickingFor && people.pickingFor.button === button)) {
 					people.pickingFor = null;
 				} else {
-					people.pickingFor = { layout: current, button: button };
+					people.pickingFor = { layout: current, button: button, hostSide: current.hostSide || "left" };
 				}
 				drawShowLayout(guests, getShowMain(guests, current), current);
 				var first = people.querySelector("button[data-sid]");
@@ -60702,9 +60707,9 @@ function buildShowLayout(people, mode, main, choice) {
 			return person !== main;
 		});
 		var mainWidth = main.screen ? 78 : others.length > 4 ? 60 : 67;
-		var appRight = main.screen && choice.share && choice.share.side === "right";
-		place(main, appRight ? 100 - mainWidth : 0, 0, mainWidth, 100, 0.6);
-		placeRows(others, appRight ? 0 : mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
+		var mainRight = choice.share ? choice.share.side === "right" : choice.mode === "host" && choice.hostSide === "right";
+		place(main, mainRight ? 100 - mainWidth : 0, 0, mainWidth, 100, 0.6);
+		placeRows(others, mainRight ? 0 : mainWidth, 100 - mainWidth, others.length > 4 ? 2 : 1, 50);
 	} else {
 		var columns = Math.ceil(Math.sqrt(people.length));
 		placeRows(people, 0, 100, columns, mode === "mosaic" ? 100 : 100 / columns);
@@ -60747,7 +60752,7 @@ function updateShowLayout() {
 	var main = getShowMain(people, choice);
 	var draft = session.showDraft;
 	// Pan and zoom update the canvas directly. Keep the captured tile mounted during a drag.
-	var state = JSON.stringify([choice, draft && [draft.mode, draft.share, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
+	var state = JSON.stringify([choice, draft && [draft.mode, draft.hostSide, draft.share, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
 		if (draft) {
@@ -60898,6 +60903,29 @@ function drawShowLayout(people, main, choice) {
 		title.innerText = prompt;
 		row.appendChild(title);
 	}
+	if (mode === "host") {
+		var target = picking || choice;
+		["left", "right"].forEach(function (side) {
+			var button = document.createElement("button");
+			button.type = "button";
+			button.dataset.hostSide = side;
+			button.textContent = getTranslation("director-host-" + side);
+			button.setAttribute("aria-pressed", (target.hostSide || "left") === side);
+			button.onclick = function () {
+				target.hostSide = side;
+				if (picking) {
+					drawShowLayout(people, main, choice);
+				} else {
+					saveShowLayout();
+				}
+				var selected = row.querySelector('[data-host-side="' + side + '"]');
+				if (selected) {
+					selected.focus();
+				}
+			};
+			row.appendChild(button);
+		});
+	}
 	people.forEach(function (person) {
 		var button = document.createElement("button");
 		button.type = "button";
@@ -60913,6 +60941,9 @@ function drawShowLayout(people, main, choice) {
 				}
 				row.pickingFor = null;
 				delete choice.share;
+				if (mode === "host") {
+					choice.hostSide = picking.hostSide;
+				}
 				choice.mode = mode;
 			}
 			choice.main = person.sid;
