@@ -245,6 +245,7 @@ var miscTranslations = {
 	"show-title": "Display name",
 	"show-role": "Title or affiliation (optional)",
 	"show-color": "Nameplate accent",
+	"show-opacity": "Background opacity",
 	"show-backdrop": "Show background",
 	"show-base": "Background color",
 	"show-transparent": "Transparent",
@@ -10101,6 +10102,7 @@ function updateMixerRun(e = false) {
 						plate: layout[vid.dataset.sid].plate,
 						subtitle: layout[vid.dataset.sid].subtitle,
 						accent: layout[vid.dataset.sid].accent,
+						plateOpacity: layout[vid.dataset.sid].plateOpacity,
 						text: layout[vid.dataset.sid].text,
 						textColor: layout[vid.dataset.sid].textColor,
 						fontSize: layout[vid.dataset.sid].fontSize,
@@ -59325,6 +59327,11 @@ function drawShowPlate(label, item, width, height) {
 		label.appendChild(document.createElement("small"));
 	}
 	label.className = "textOverlay show-plate plate-" + style;
+	if (Number.isFinite(item.plateOpacity)) {
+		label.style.setProperty("--plate-opacity", Math.max(0, Math.min(100, item.plateOpacity)) / 100);
+	} else {
+		label.style.removeProperty("--plate-opacity");
+	}
 	label.style.setProperty("--plate-accent", /^#[0-9a-f]{6}$/i.test(item.accent) ? item.accent : "#ff7138");
 	label.style.fontSize = Math.min(height * 0.12, Math.max(9, Math.min(width * 0.043, height * 0.072, 0.03 * width + 1))) + "px";
 	var name = label.firstChild;
@@ -59527,6 +59534,16 @@ function setupShowEditor(edit) {
 	role.setAttribute("aria-label", role.placeholder);
 	title.placeholder = getTranslation("show-title");
 	title.setAttribute("aria-label", title.placeholder);
+	var opacity = getById("showOpacity");
+	opacity.previousElementSibling.textContent = getTranslation("show-opacity");
+	opacity.setAttribute("aria-label", getTranslation("show-opacity"));
+	opacity.oninput = function () {
+		var sid = stage.dataset.selected;
+		var graphic = session.showDraft.titles[sid] || {};
+		graphic.opacity = Number(opacity.value);
+		session.showDraft.titles[sid] = graphic;
+		updateShowLayout();
+	};
 	color.title = getTranslation("show-color");
 	color.setAttribute("aria-label", color.title);
 	presets.setAttribute("aria-label", getTranslation("show-presets"));
@@ -59624,7 +59641,7 @@ function setupShowEditor(edit) {
 		updateShowLayout();
 		title.focus();
 	};
-	var inputs = editor.querySelectorAll('input[type="range"]');
+	var inputs = editor.querySelectorAll('input[type="range"]:not(#showOpacity)');
 	var icons = ["zoom", "horizontal", "vertical"];
 	inputs.forEach(function (input, i) {
 		var label = getTranslation("show-" + icons[i]);
@@ -59851,6 +59868,10 @@ function selectShowTile(tile) {
 	if (changed || document.activeElement !== role) {
 		role.value = graphic && graphic.role || "";
 	}
+	var opacity = getById("showOpacity");
+	var defaultOpacity = session.showDraft.plate === "minimal" ? 73 : 97;
+	opacity.value = graphic && Number.isFinite(graphic.opacity) ? graphic.opacity : defaultOpacity;
+	opacity.nextElementSibling.textContent = opacity.value + "%";
 	getById("showColor").value = graphic && graphic.color || "#ff7138";
 	var badge = getById("showBadge");
 	var custom = badge.querySelector('option[value="custom"]');
@@ -59870,7 +59891,7 @@ function selectShowTile(tile) {
 	getById("showClear").disabled = !graphic;
 	var frame = tile.item.framing || { zoom: 100, x: 50, y: 50 };
 	var values = [frame.zoom, frame.x, frame.y];
-	getById("showFraming").querySelectorAll('input[type="range"]').forEach(function (input, i) {
+	getById("showFraming").querySelectorAll('input[type="range"]:not(#showOpacity)').forEach(function (input, i) {
 		input.disabled = !tile.item.c;
 		input.value = values[i];
 		input.nextElementSibling.textContent = input.value + "%";
@@ -60133,6 +60154,7 @@ function buildShowLayout(people, mode, main, choice) {
 				item.subtitle = graphic.text || person.caption ? graphic.role : "";
 			}
 			item.accent = graphic.color;
+			item.plateOpacity = graphic.opacity;
 			item.badge = graphic.badge;
 			if (graphic.badge === "custom" && graphic.visible !== false && item.text) {
 				item.logo = graphic.logo;

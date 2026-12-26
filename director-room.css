@@ -1452,8 +1452,8 @@
 	padding: 0.38em 0.85em 0.42em 0.65em;
 	border-radius: 0.08em 0.24em 0.24em 0.08em;
 	border-left: 0.14em solid var(--plate-accent);
-	background: linear-gradient(110deg, #10151ff7, #121721e8);
-	box-shadow: 0 0.16em 0.55em #0004;
+	background: linear-gradient(110deg, rgba(16, 21, 31, var(--plate-opacity, 0.97)), rgba(18, 23, 33, var(--plate-opacity, 0.91)));
+	box-shadow: 0 0.16em 0.55em rgba(0, 0, 0, calc(var(--plate-opacity, 1) * 0.27));
 	color: #fff;
 	font-family: "Geist", sans-serif;
 	text-align: left;
@@ -1487,12 +1487,12 @@
 }
 #gridlayout .plate-light,
 .director-room #showStage .plate-light {
-	background: #fafbfdf7;
+	background: rgba(250, 251, 253, var(--plate-opacity, 0.97));
 	color: #121a28;
 }
 #gridlayout .plate-minimal,
 .director-room #showStage .plate-minimal {
-	background: linear-gradient(transparent, #000b);
+	background: linear-gradient(transparent, rgba(0, 0, 0, var(--plate-opacity, 0.73)));
 	left: 0;
 	bottom: 0;
 	width: 100%;
@@ -1581,4 +1581,8 @@
 }
 .plate-light > b > i > img.plate-symbol {
 	filter: none;
+}
+
+.director-room #showFraming #showOpacityRow {
+	grid-template-columns: minmax(0, max-content) minmax(55px, 1fr) 38px;
 }

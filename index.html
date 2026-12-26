@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=10" />
-		<link rel="stylesheet" href="./director-room.css?ver=22" />
+		<link rel="stylesheet" href="./director-room.css?ver=23" />
 		<link rel="stylesheet" href="./brand/brand.css" />
 		<script type="text/javascript" src="./brand/brand.js"></script>
 		<script type="text/javascript" src="./site-brand.js?ver=2"></script>
@@ -242,6 +242,7 @@
 					<button type="button" id="showClear"></button>
 				</div>
 				<input type="text" id="showRole" maxlength="72" autocomplete="off">
+				<label id="showOpacityRow"><span></span><input type="range" id="showOpacity" min="0" max="100"><output for="showOpacity"></output></label>
 				<div class="show-editor-row show-plate-options">
 					<input type="file" id="showLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 					<button type="button" id="showUpload"></button>
@@ -3752,7 +3753,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14330" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14331" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1133" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.
