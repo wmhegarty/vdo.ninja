@@ -184,6 +184,9 @@ var miscTranslations = {
 	"mute-in-scene": "mute in scene",
 	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
+	"director-guests-short": "Guests",
+	"director-share-short": "Share",
+	"director-app-short": "App",
 	"director-stop-app": "Stop sharing",
 	"director-share-native": "Share a window and its app audio with the room",
 	"director-share-app": "Share app",
@@ -302,7 +305,7 @@ var miscTranslations = {
 	"director-backstage-heading": "Backstage",
 	"director-backstage": "Backstage: in the call, but not on the show",
 	"director-backstage-empty": "Backstage: nobody",
-	"director-no-guests": "No guests have joined yet. Choose \u201cInvite guests\u201d to get a link to send them.",
+	"director-no-guests": "No guests have joined yet. Choose \u201cGuests\u201d to get a link to send them.",
 	"director-waiting": "is waiting to join",
 	"director-someone": "A guest",
 	"director-let-in": "Let in",
@@ -58777,6 +58780,9 @@ function updateGuestSpeakers() {
 // Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
 
 var directorIcons = {
+	envelope: "M2 5h20v14H2z M2 6l10 8L22 6",
+	app: "M2 4h20v16H2z M2 9h20 M5 6.5h.1 M8 6.5h.1",
+	stopApp: "M8 2h8l6 6v8l-6 6H8l-6-6V8z M9 9h6v6H9z",
 	plateOn: "M2 5h20v14H2z M5 15h8 M17 10v6 M14 13h6",
 	plateOff: "M2 5h20v14H2z M5 15h7 M15 13h5",
 	zoom: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M7 10h6 M10 7v6",
@@ -58857,6 +58863,14 @@ function setupDirectorPanels() {
 	});
 }
 
+function labelDirectorShare(button) {
+	var active = !!button.capture;
+	var label = active ? "director-stop-app" : button.dataset.nativeDock ? "director-share-native" : "director-share-window";
+	setDirectorIcon(button, active ? "stopApp" : "app", getTranslation(label));
+	button.appendChild(document.createTextNode(getTranslation(active ? "director-app-short" : "director-share-short")));
+	button.classList.toggle("sharing", active);
+}
+
 // The Mac dock supplies window frames and planar stereo PCM for this document only.
 async function directorAppCapture(token, kind, data) {
 	var button = document.getElementById("directorShareApp");
@@ -58867,7 +58881,7 @@ async function directorAppCapture(token, kind, data) {
 	if (kind === "stop") {
 		delete button.dataset.captureToken;
 		delete button.capture;
-		button.innerText = getTranslation("director-share-app");
+		labelDirectorShare(button);
 		if (capture) {
 			clearInterval(capture.refresh);
 			if (capture.stream && session.screenStream === capture.stream) {
@@ -58964,7 +58978,9 @@ function setupDirectorRoom() {
 		});
 	}
 	getById("directorShowLink").innerText = getTranslation("director-show-link");
-	getById("directorInvite").innerText = getTranslation("director-invite");
+	var guests = getById("directorInvite");
+	setDirectorIcon(guests, "envelope", getTranslation("director-invite"));
+	guests.appendChild(document.createTextNode(getTranslation("director-guests-short")));
 	var share = getById("directorShareApp");
 	var invite = getById("director_block_1").dataset.raw;
 	if (session.screensharebutton && invite) {
@@ -58979,8 +58995,7 @@ function setupDirectorRoom() {
 		link.searchParams.set("label", getTranslation("guest-view-shared-screen"));
 		share.dataset.link = link.href;
 		share.dataset.nativeReady = "1";
-		share.innerText = getTranslation("director-share-app");
-		share.title = getTranslation(share.dataset.nativeDock ? "director-share-native" : "director-share-window");
+		labelDirectorShare(share);
 		share.classList.remove("hidden");
 		share.onclick = function () {
 			if (share.dataset.nativeDock) {
@@ -58988,7 +59003,7 @@ function setupDirectorRoom() {
 					var context = new AudioContext({ sampleRate: 48000 });
 					share.capture = { context: context, output: context.createMediaStreamDestination(), next: 0 };
 					context.resume();
-					share.innerText = getTranslation("director-stop-app");
+					labelDirectorShare(share);
 				}
 				return;
 			}

@@ -125,6 +125,27 @@
 	text-transform: none;
 	cursor: pointer;
 }
+.director-room #directorTop #directorInvite,
+.director-room #directorTop #directorShareApp:not(.hidden) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+.director-room #directorTop svg {
+	width: 18px;
+	height: 18px;
+	pointer-events: none;
+}
+.director-room #directorTop:has(#directorShareApp[data-native-dock]) #directorShowLink {
+	display: none;
+}
+.director-room #directorTop #directorShareApp.sharing svg {
+	fill: #ed403b;
+	fill-rule: evenodd;
+	stroke: #ff928e;
+	stroke-width: 1.5;
+}
 .director-room #directorTop button:hover,
 .director-room #directorlayout button:hover {
 	border-color: var(--dr-control-line);
