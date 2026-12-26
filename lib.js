@@ -221,6 +221,7 @@ var miscTranslations = {
 	"show-backdrop": "Show background",
 	"show-base": "Background color",
 	"show-transparent": "Transparent",
+	"show-edge": "Edge to edge",
 	"show-solid": "Solid color",
 	"show-studio": "Studio glow",
 	"show-aurora": "Aurora",
@@ -59285,14 +59286,14 @@ function setupShowEditor(edit) {
 		control.title = getTranslation(["show-backdrop", "show-style", "show-base"][i]);
 		control.setAttribute("aria-label", control.title);
 	});
-	["transparent", "solid", "studio", "aurora", "slate"].forEach(function (name) {
+	["edge", "transparent", "solid", "studio", "aurora", "slate"].forEach(function (name) {
 		backdrop.add(new Option(getTranslation("show-" + name), name));
 	});
 	["dark", "light", "minimal"].forEach(function (name) {
 		style.add(new Option(getTranslation("show-" + name), name));
 	});
 	backdrop.onchange = style.onchange = base.oninput = function () {
-		base.disabled = backdrop.value === "transparent";
+		base.disabled = backdrop.value === "edge" || backdrop.value === "transparent";
 		session.showDraft.backdrop = backdrop.value;
 		session.showDraft.base = base.value;
 		session.showDraft.plate = style.value;
@@ -59319,9 +59320,9 @@ function setupShowEditor(edit) {
 		draft.frames = Object.assign(Object.create(null), draft.frames);
 		draft.titles = Object.assign(Object.create(null), draft.titles);
 		session.showDraft = draft;
-		backdrop.value = draft.backdrop || "transparent";
+		backdrop.value = draft.backdrop || "edge";
 		base.value = draft.base || "#102647";
-		base.disabled = backdrop.value === "transparent";
+		base.disabled = backdrop.value === "edge" || backdrop.value === "transparent";
 		style.value = draft.plate || "dark";
 		transition.value = typeof draft.duration === "number" ? draft.duration : 400;
 		session.showLayoutState = null;
@@ -59852,7 +59853,7 @@ function buildShowLayout(people, mode, main, choice) {
 		if (choice.rounded && gap) {
 			item.rounded = 18;
 		}
-		if (choice.backdrop && choice.backdrop !== "transparent") {
+		if (choice.backdrop && choice.backdrop !== "transparent" && choice.backdrop !== "edge") {
 			item.backdrop = choice.backdrop;
 			item.base = choice.base;
 		}
@@ -59876,8 +59877,8 @@ function buildShowLayout(people, mode, main, choice) {
 				item.framing = frame;
 			}
 		}
-		if (item.backdrop) {
-			// Leave a safe area around the picture, including single-person shots.
+		if (choice.backdrop && choice.backdrop !== "edge") {
+			// Switching to a transparent background keeps the same picture bounds.
 			item.x = 3 + item.x * 0.94;
 			item.y = 4 + item.y * 0.92;
 			item.w *= 0.94;
