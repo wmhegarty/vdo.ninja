@@ -462,6 +462,18 @@
 	font-size: 12px;
 	text-align: left;
 }
+.director-room .director-identity .streamID > input {
+	order: -2;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	padding: 6px 8px;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 7px;
+	background: var(--dr-raised);
+	color: var(--dr-text);
+	font: 600 16px/1.25 var(--dr-font);
+}
 .director-room .director-identity .streamID > span[id^="label_"] {
 	position: static !important;
 	order: -1;

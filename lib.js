@@ -186,6 +186,7 @@ var miscTranslations = {
 	"director-show-link": "Show link for OBS",
 	"director-guests-short": "Guests",
 	"director-share-short": "Share",
+	"director-app-name": "App name",
 	"director-app-short": "App",
 	"director-stop-app": "Stop sharing",
 	"director-share-native": "Share a window and its app audio with the room",
@@ -59269,6 +59270,62 @@ function setupDirectorCard(card) {
 	}
 }
 
+function isDirectorApp(card, sid) {
+	return card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(card.querySelector("video"));
+}
+
+function directorAppName(choice, sid) {
+	if (choice && choice.appNames && Object.prototype.hasOwnProperty.call(choice.appNames, sid)) {
+		return choice.appNames[sid];
+	}
+	return "";
+}
+
+function updateDirectorAppName(card, choice) {
+	var parts = card.directorCard;
+	var sid = parts.show && parts.show.dataset.sid;
+	if (!sid || !isDirectorApp(card, sid)) {
+		if (parts.appName) {
+			parts.appName.remove();
+			parts.appName = null;
+			parts.name.innerText = parts.sourceName;
+		}
+		return;
+	}
+	if (!parts.appName) {
+		var input = document.createElement("input");
+		input.type = "text";
+		input.maxLength = 60;
+		input.placeholder = getTranslation("director-app-name");
+		input.setAttribute("aria-label", input.placeholder);
+		input.onkeydown = function (event) {
+			if (event.key === "Enter" && !event.isComposing) {
+				event.preventDefault();
+				input.blur();
+			}
+		};
+		input.onchange = function () {
+			var layout = session.showDraft || session.showLayout;
+			var id = parts.show.dataset.sid;
+			layout.appNames = Object.assign(Object.create(null), layout.appNames);
+			input.value = input.value.trim();
+			if (input.value) {
+				layout.appNames[id] = input.value;
+			} else {
+				delete layout.appNames[id];
+			}
+			saveShowLayout();
+		};
+		card.querySelector(".director-identity .streamID").prepend(input);
+		parts.appName = input;
+	}
+	var name = directorAppName(choice, sid);
+	if (document.activeElement !== parts.appName) {
+		parts.appName.value = name;
+	}
+	parts.name.innerText = name || parts.sourceName;
+}
+
 function updateDirectorCard(card) {
 	var parts = card.directorCard;
 	var named = parts.label && !parts.label.classList.contains("addALabel");
@@ -59292,7 +59349,9 @@ function updateDirectorCard(card) {
 	var onShow = !!(parts.show && parts.show.value == 1);
 	var muted = !!(parts.mute && parts.mute.value == 1);
 	card.classList.toggle("director-on-show", onShow);
+	parts.sourceName = name;
 	parts.name.innerText = name;
+	updateDirectorAppName(card, session.showDraft || session.showLayout);
 	parts.name.setAttribute("aria-pressed", card === session.directorSelected);
 	if (parts.muteButton) {
 		setDirectorIcon(parts.muteButton, muted ? "muted" : "mic", getTranslation(muted ? "director-unmute" : "director-mute"));
@@ -59476,7 +59535,7 @@ function setPlateVisibility(sid, visible) {
 			return;
 		}
 		var graphic = choice.titles[person.sid] || {};
-		if (graphic.text || graphic.role || (person.caption && !person.screen)) {
+		if (graphic.text || graphic.role || person.caption) {
 			graphic.visible = visible;
 			choice.titles[person.sid] = graphic;
 		}
@@ -60308,6 +60367,7 @@ function selectShowTile(tile) {
 	setDirectorIcon(getById("showFit"), tile.item.c ? "fit" : "fill", getTranslation(tile.item.c ? "show-fit" : "show-fill"));
 	var graphic = session.showDraft.titles[tile.dataset.sid];
 	var title = getById("showTitle");
+	title.placeholder = tile.appCaption || getTranslation("show-title");
 	if (changed || document.activeElement !== title) {
 		title.value = graphic && graphic.text || "";
 	}
@@ -60379,7 +60439,8 @@ function drawShowPreview(people, layout) {
 		tile.title = person.name;
 		tile.setAttribute("aria-label", person.name);
 		tile.item = item;
-		tile.hasCaption = !!person.caption && !person.screen;
+		tile.hasCaption = !!person.caption;
+		tile.appCaption = person.screen ? person.caption : "";
 		tile.style.left = item.x + "%";
 		tile.style.top = item.y + "%";
 		tile.style.width = item.w + "%";
@@ -60580,12 +60641,21 @@ function getShowPeople(choice) {
 		seen.add(sid);
 		var video = card.querySelector("video");
 		var solo = card.querySelector('[data-action-type="solo-video"]');
+		var screen = isDirectorApp(card, sid);
+		var name = card.directorCard.sourceName;
+		var caption = card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? name : "";
+		if (screen) {
+			// Keep director-only labels like “Your screen” off the output.
+			var appName = directorAppName(choice, sid);
+			name = appName || name;
+			caption = appName || getTranslation("guest-view-shared-screen");
+		}
 		people.push({
 			sid: sid,
-			name: card.directorCard.name.innerText,
-			caption: card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? card.directorCard.name.innerText : "", // viewers should not see "You" or "Guest"
+			name: name,
+			caption: caption,
 			director: card.id === "container_director",
-			screen: card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(video),
+			screen: screen,
 			upright: !!(video && video.videoHeight > video.videoWidth),
 			solo: !!(solo && solo.classList.contains("pressed"))
 		});
@@ -60639,7 +60709,7 @@ function buildShowLayout(people, mode, main, choice) {
 		}
 		if (choice.titles && Object.prototype.hasOwnProperty.call(choice.titles, person.sid)) {
 			var graphic = choice.titles[person.sid];
-			if (graphic.text || graphic.role || (graphic.visible && person.caption && !person.screen)) {
+			if (graphic.text || graphic.role || (graphic.visible && person.caption)) {
 				item.text = graphic.text || person.caption || graphic.role;
 				item.subtitle = graphic.text || person.caption ? graphic.role : "";
 			}
@@ -60752,7 +60822,7 @@ function updateShowLayout() {
 	var main = getShowMain(people, choice);
 	var draft = session.showDraft;
 	// Pan and zoom update the canvas directly. Keep the captured tile mounted during a drag.
-	var state = JSON.stringify([choice, draft && [draft.mode, draft.hostSide, draft.share, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
+	var state = JSON.stringify([choice, draft && [draft.mode, draft.hostSide, draft.share, draft.appNames, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
 		if (draft) {
@@ -60815,14 +60885,15 @@ function drawShowLayout(people, main, choice) {
 		if (!parts || !parts.show || !parts.plateButton) {
 			return;
 		}
+		updateDirectorAppName(card, choice);
 		var sid = parts.show.dataset.sid;
 		var person = people.find(function (guest) { return guest.sid === sid; });
 		var graphic = choice.titles && choice.titles[sid] || {};
 		var custom = graphic.text || graphic.role;
-		var enabled = person && card.classList.contains("director-on-show") && (custom || (person.caption && !person.screen));
+		var enabled = person && card.classList.contains("director-on-show") && (custom || person.caption);
 		parts.plateButton.classList.toggle("hidden", !enabled);
 		if (enabled) {
-			var visible = graphic.visible === false ? false : !!(graphic.visible || custom || choice.names);
+			var visible = graphic.visible === false ? false : !!(graphic.visible || custom || (choice.names && !person.screen));
 			updatePlateButton(parts.plateButton, visible);
 			available++;
 			if (visible) {
