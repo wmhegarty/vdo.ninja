@@ -964,10 +964,234 @@
 		flex: 1;
 		min-width: 0;
 	}
-	.director-actions {
-		flex-direction: column;
+	.director-room #directorShowLayout > span {
+		display: none;
 	}
 	.director-room #subControlButtons > div[data-label] {
 		min-width: 52px;
+	}
+}
+
+/* Director controls at all window sizes */
+.director-room #directorlayout #directorShowLayout > button[data-layout] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 34px;
+	padding: 0;
+	flex: 0 0 40px;
+}
+.director-room #directorlayout #directorShowLayout > button[data-layout="names"] {
+	margin-left: 8px;
+}
+.director-room #directorShowLayout svg {
+	pointer-events: none;
+}
+.director-room #guestFeeds .director-actions {
+	flex-direction: row;
+	padding: 6px;
+	gap: 4px;
+}
+.director-room #guestFeeds .director-actions button {
+	min-height: 32px;
+	padding: 3px;
+	border-radius: 6px;
+	flex: 1;
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0;
+}
+.director-room #guestFeeds .director-actions svg {
+	pointer-events: none;
+}
+.director-room #guestFeeds button.director-copy {
+	position: absolute;
+	right: 5px;
+	top: 5px;
+	z-index: 2;
+	border-radius: 3px;
+	background: #101216e8;
+	color: white;
+	border: 1px solid #ffffff55;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	min-height: 16px;
+	min-width: 16px;
+}
+.director-room #guestFeeds button.director-copy:hover {
+	border-color: var(--dr-accent);
+}
+.director-room #directorNotice {
+	position: relative;
+	margin: 0 0 8px;
+	padding: 0 36px 0 9px;
+	font-size: 12px;
+	line-height: 1.4;
+	border-left-color: #ffad51;
+}
+.director-room #directorNotice[data-dismissed] {
+	display: none;
+}
+.director-room #directorNotice summary {
+	cursor: pointer;
+	font-weight: 600;
+	padding: 9px 0;
+	color: #ffcb8d;
+}
+.director-room #directorNotice p {
+	margin: 0 0 10px;
+	color: var(--dr-soft);
+}
+.director-room #directorlayout #directorNotice button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	padding: 0;
+	width: 34px;
+	min-height: 34px;
+	font-size: 20px;
+	background: transparent;
+	border: 0;
+}
+.director-room #directorlayout #directorNotice button:hover {
+	background: var(--dr-raised);
+}
+/* Keep dismissal in reach even when a panel is taller than the dock. */
+.director-room #popupSelector {
+	z-index: 23;
+	padding: 0 10px 16px;
+	scroll-padding-top: 54px;
+	overscroll-behavior: contain;
+}
+.director-room #directorlayout .directorContainer.half.director-open {
+	max-height: calc(100vh - var(--dr-top) - 16px);
+	overflow: auto;
+}
+.director-room #customizeLinks {
+	top: calc(var(--dr-top) + 8px);
+	z-index: 997;
+}
+.director-room .director-panel-bar {
+	position: sticky;
+	top: 0;
+	left: 0;
+	z-index: 12;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 2px 0;
+	margin-bottom: 6px;
+	gap: 6px;
+	font-size: 14px;
+	background: var(--dr-surface);
+	border-bottom: 1px solid var(--dr-line);
+}
+.director-room #directorlayout .director-panel-bar {
+	top: -16px;
+}
+.director-room #popupSelector .director-panel-bar button,
+.director-room #directorlayout .director-panel-bar button,
+.director-room #directorlayout .director-close,
+.director-room #closeChat,
+.director-room .modalClose {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 36px;
+	min-height: 36px;
+	width: auto;
+	margin: 0;
+	padding: 4px 10px;
+	border-radius: 7px;
+	background: var(--dr-raised) !important;
+	color: var(--dr-text) !important;
+	border: 1px solid var(--dr-control-line);
+	cursor: pointer;
+	line-height: 1;
+}
+.director-room #popupSelector .director-panel-bar button,
+.director-room #directorlayout .director-panel-bar button,
+.director-room #directorlayout .controlCenterBox .director-close,
+.director-room #closeChat {
+	flex: 0 0 36px;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	font: 500 22px/1 system-ui;
+	border: 4px solid transparent;
+	background-clip: padding-box !important;
+	border-radius: 10px;
+	box-shadow: inset 0 0 0 1px var(--dr-control-line);
+}
+.director-room .director-panel-bar button:hover,
+.director-room .director-close:hover,
+.director-room #closeChat:hover {
+	outline: 1px solid var(--dr-accent);
+	outline-offset: -4px;
+}
+.director-room #directorlayout .director-close,
+.director-room .modalClose {
+	position: sticky;
+	top: 0;
+	float: right;
+	right: 0;
+	z-index: 10;
+}
+.director-room .modalClose {
+	font-size: 21px;
+	padding: 3px;
+	margin-left: 5px;
+}
+.director-room #controlButtons {
+	z-index: 19;
+}
+.director-room #alertModal,
+.director-room .promptModal,
+.director-room #promptModal {
+	max-height: calc(100vh - 12px);
+	max-width: calc(100vw - 12px);
+	overflow: auto;
+	box-sizing: border-box;
+}
+.director-room #chatModule {
+	box-sizing: border-box;
+	max-height: calc(100vh - 16px);
+	max-width: calc(100vw - 16px);
+	right: 8px;
+	bottom: 8px;
+}
+.director-room #chatModule .chat-header {
+	flex-shrink: 0;
+}
+.director-room #chatBody {
+	min-height: 0;
+}
+
+.director-room #guestFeeds .dock-add ~ .director-copy,
+.director-room .dock-panel-bar ~ .director-panel-bar {
+	display: none;
+}
+.director-room #guestFeeds .director-on-show:not(.director-selected) {
+	border-color: var(--dr-accent);
+}
+@media (max-width: 620px) {
+	.director-room #directorShowLayout {
+		gap: 4px;
+	}
+	.director-room #guestFeeds {
+		grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+		gap: 7px;
+	}
+	.director-room #directorlayout {
+		padding-inline: 8px;
 	}
 }

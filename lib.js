@@ -185,6 +185,9 @@ var miscTranslations = {
 	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
 	"director-invite": "Invite guests",
+	"director-backstage-warning": "Backstage guests may be visible",
+	"director-copy-obs": "Copy guest link for OBS",
+	"director-link-options": "Link options",
 	"director-auto-add-notice": "Heads up: a connected show link adds everyone automatically, so viewers can see people who are backstage, and you too once your mic or camera is on. To choose who appears, replace it with the link under \u201cShow link for OBS\u201d.",
 	"director-go-live": "Turn on my mic and camera",
 	"director-more-tools": "More tools",
@@ -58636,6 +58639,75 @@ function updateGuestSpeakers() {
 // Director room: guests on a stage, with the selected guest's controls in a side panel.
 // Each guest's controls stay inside their own card, because the rest of the app looks for them there. director-room.css places them.
 
+var directorIcons = {
+	grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+	host: "M2 4h12v16H2z M17 4h5v6h-5z M17 14h5v6h-5z",
+	side: "M2 4h8v16H2z M14 4h8v16h-8z",
+	one: "M2 4h20v16H2z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 20a6 5 0 0 1 12 0",
+	names: "M2 6h20v12H2z M5 15v-5l2.5 3 2.5-3v5 M13 11h6 M13 14h4",
+	rounded: "M4 20V12a8 8 0 0 1 8-8h8 M9 20h1 M14 20h1 M20 20v-1 M20 14v-1 M20 9V8",
+	muted: "M3 3l18 18 M9 5a3 3 0 0 1 6 0v6 M9 9v2a3 3 0 0 0 4.8 2.4 M5 10v1a7 7 0 0 0 11.9 5 M19 10v1l-.3 2 M12 18v4 M8 22h8",
+	mic: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8",
+	remove: "M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2z M12 17v4 M8 21h8 M8.5 10.5h7",
+	add: "M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2z M12 17v4 M8 21h8 M8.5 10.5h7 M12 7v7"
+};
+
+function setDirectorIcon(button, icon, label) {
+	button.title = label;
+	button.setAttribute("aria-label", label);
+	if (icon === "obs") {
+		button.innerHTML = '<svg aria-hidden="true" width="11" height="11" viewBox="-256 -256 512 512" fill="currentColor">' +
+			'<circle r="239" fill="none" stroke="currentColor" stroke-width="24"/>' +
+			'<path d="M-57 -215 A129 129 0 0 0 -113 -42 A105 105 0 0 1 -158 157 A129 129 0 0 0 20 119 A105 105 0 0 1 215 58 A129 129 0 0 0 93 -77 A105 105 0 0 1 -57 -215Z"/></svg>';
+	} else if (icon === "close") {
+		button.textContent = "×";
+	} else {
+		button.innerHTML = '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + directorIcons[icon] + '"/></svg>';
+	}
+}
+
+function setupDirectorPanels() {
+	var notice = getById("directorNotice");
+	if (document.querySelector("#popupSelector .dock-panel-bar")) {
+		// The OBS dock supplies its own panel bars and source instructions.
+		notice.innerText = getTranslation("director-auto-add-notice");
+		return;
+	}
+	notice.innerHTML = "<details><summary></summary><p></p></details><button type='button'></button>";
+	notice.querySelector("summary").innerText = getTranslation("director-backstage-warning");
+	notice.querySelector("p").innerText = getTranslation("director-auto-add-notice");
+	var dismiss = notice.querySelector("button");
+	setDirectorIcon(dismiss, "close", getTranslation("director-close"));
+	dismiss.onclick = function () {
+		notice.setAttribute("data-dismissed", "");
+	};
+	setDirectorIcon(getById("closeChat"), "close", getTranslation("director-close"));
+
+	function panelBar(id, title, action, button) {
+		var bar = document.createElement("div");
+		bar.className = "director-panel-bar";
+		bar.textContent = getTranslation(title);
+		if (!button) {
+			button = document.createElement("button");
+			button.type = "button";
+			button.onclick = action;
+		}
+		setDirectorIcon(button, "close", getTranslation("director-close"));
+		bar.appendChild(button);
+		getById(id).prepend(bar);
+	}
+	panelBar("popupSelector", "director-bar-devices", null, document.querySelector("#popupSelector .toggleSettings"));
+	function closeLinks() {
+		toggleDirectorLinks(false);
+	}
+	panelBar("directorLinks1", "director-invite", closeLinks);
+	panelBar("directorLinks2", "director-show-link", closeLinks);
+	panelBar("customizeLinks", "director-link-options", function () {
+		var index = getById("customizeLinks1").style.display === "none" ? 3 : 1;
+		getById("showCustomizerButton" + index).click();
+	});
+}
+
 function setupDirectorRoom() {
 	document.body.classList.add("director-room", "darktheme"); // the room is always dark, so its menus and chat need to match
 	if (!urlParams.has("morescenes")) {
@@ -58667,7 +58739,7 @@ function setupDirectorRoom() {
 	}
 	getById("directorShowLink").innerText = getTranslation("director-show-link");
 	getById("directorInvite").innerText = getTranslation("director-invite");
-	getById("directorNotice").innerText = getTranslation("director-auto-add-notice");
+	setupDirectorPanels();
 	getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
 	getById("press2talk").querySelector("span").removeAttribute("data-translate"); // or a language file that loads later replaces it
 	var layout = getById("directorlayout");
@@ -58706,10 +58778,27 @@ function setupDirectorRoom() {
 	// Cards are added and removed in several places, so watch the list instead of changing each of them.
 	new MutationObserver(updateDirectorCards).observe(getById("guestFeeds"), { childList: true });
 	document.addEventListener("keydown", function (event) {
-		if (event.key === "Escape") {
-			toggleDirectorLinks(false);
+		if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !event.target.closest || event.target.closest("input, select, textarea, [contenteditable], [role=dialog], dialog")) {
+			return;
 		}
-	});
+		var panels = document.querySelectorAll(".promptModal, #alertModal, #promptModal, .customModelPopup, #bufferSettings, #ptzControlsModal");
+		for (var i = 0; i < panels.length; i++) {
+			if (panels[i].getClientRects().length) {
+				return;
+			}
+		}
+		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", ".director-selected .director-close"];
+		for (var j = 0; j < selectors.length; j++) {
+			var close = document.querySelector(selectors[j]);
+			if (close && close.getClientRects().length) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				close.click();
+				return;
+			}
+		}
+	}, true);
+
 	layout.addEventListener("click", function (event) {
 		if (!event.target.closest(".directorContainer")) {
 			toggleDirectorLinks(false);
@@ -58797,7 +58886,7 @@ function setupDirectorCard(card) {
 	var close = document.createElement("button");
 	close.type = "button";
 	close.className = "director-close";
-	close.innerText = getTranslation("director-close");
+	setDirectorIcon(close, "close", getTranslation("director-close"));
 	close.onclick = function () {
 		selectDirectorCard(null);
 	};
@@ -58812,6 +58901,18 @@ function setupDirectorCard(card) {
 	parts.name.type = "button";
 	parts.name.className = "director-name";
 	card.insertBefore(parts.name, controls);
+	var solo = card.querySelector(".soloButton a[data-sololink]");
+	if (solo && !document.querySelector("#popupSelector .dock-panel-bar")) {
+		var copy = document.createElement("button");
+		copy.type = "button";
+		copy.className = "director-copy";
+		setDirectorIcon(copy, "obs", getTranslation("director-copy-obs"));
+		copy.onclick = function (event) {
+			event.stopPropagation();
+			copyFunction(solo, event);
+		};
+		card.insertBefore(copy, controls);
+	}
 
 	// These two press the real buttons, which keep their own state, messages and shortcuts.
 	var actions = document.createElement("div");
@@ -58877,16 +58978,16 @@ function updateDirectorCard(card) {
 	parts.name.innerText = name;
 	parts.name.setAttribute("aria-pressed", card === session.directorSelected);
 	if (parts.muteButton) {
-		parts.muteButton.innerText = getTranslation(muted ? "director-unmute" : "director-mute");
+		setDirectorIcon(parts.muteButton, muted ? "muted" : "mic", getTranslation(muted ? "director-unmute" : "director-mute"));
 		parts.muteButton.classList.toggle("director-muted", muted);
 		parts.muteButton.classList.toggle("armed", parts.mute.classList.contains("armed"));
 	}
 	if (parts.showButton) {
 		if (card.id === "container_director") {
-			parts.showButton.innerText = getTranslation(onShow ? "director-take-me-off" : "director-put-me-on");
+			setDirectorIcon(parts.showButton, onShow ? "remove" : "add", getTranslation(onShow ? "director-take-me-off" : "director-put-me-on"));
 			updateDirectorSelfButton();
 		} else {
-			parts.showButton.innerText = getTranslation(onShow ? "director-take-off" : "director-put-on");
+			setDirectorIcon(parts.showButton, onShow ? "remove" : "add", getTranslation(onShow ? "director-take-off" : "director-put-on"));
 		}
 		parts.showButton.classList.toggle("armed", parts.show.classList.contains("armed"));
 	}
@@ -58899,7 +59000,7 @@ function updateDirectorSelfButton() {
 	var button = getById("directorSelfShow");
 	button.classList.toggle("hidden", !(card && card.directorCard && card.directorCard.showButton));
 	if (!button.classList.contains("hidden")) {
-		button.innerText = card.directorCard.showButton.innerText;
+		button.innerText = card.directorCard.showButton.title;
 		button.setAttribute("aria-pressed", card.classList.contains("director-on-show"));
 	}
 }
@@ -58976,7 +59077,15 @@ function updateDirectorSpeakers() {
 			autoAdd = true;
 		}
 	}
-	getById("directorNotice").classList.toggle("hidden", !autoAdd);
+	var notice = getById("directorNotice");
+	if (!autoAdd && !notice.classList.contains("hidden")) {
+		notice.removeAttribute("data-dismissed");
+		var details = notice.querySelector("details");
+		if (details) {
+			details.open = false;
+		}
+	}
+	notice.classList.toggle("hidden", !autoAdd);
 	updateShowLayout();
 }
 
@@ -58999,6 +59108,7 @@ function setupShowLayout() {
 	}
 	session.showLayout.start = start;
 	var row = getById("directorShowLayout");
+	row.setAttribute("aria-label", getTranslation("director-layout"));
 	var title = document.createElement("span");
 	title.innerText = getTranslation("director-layout");
 	row.appendChild(title);
@@ -59006,7 +59116,7 @@ function setupShowLayout() {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.dataset.layout = choice;
-		button.innerText = getTranslation("director-layout-" + choice);
+		setDirectorIcon(button, choice, getTranslation("director-layout-" + choice));
 		button.onclick = function () {
 			if (choice === "names" || choice === "rounded") {
 				session.showLayout[choice] = !session.showLayout[choice];
