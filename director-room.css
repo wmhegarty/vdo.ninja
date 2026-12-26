@@ -1512,7 +1512,7 @@
 	background: var(--plate-accent);
 }
 
-.director-room #directorlayout #directorShowLayout > button[id^="plate-"] {
+.director-room #directorlayout #directorShowLayout > #plate-toggle-all {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -1520,7 +1520,11 @@
 	height: 34px;
 	padding: 0;
 }
-.director-room #directorShowLayout button[id^="plate-"]:disabled {
+.director-room #directorlayout #plate-toggle-all[aria-pressed="mixed"] {
+	border-color: var(--dr-accent);
+	color: var(--dr-accent);
+}
+.director-room #directorShowLayout #plate-toggle-all:disabled {
 	opacity: 0.4;
 }
 .director-room #guestFeeds .director-actions .director-plate.hidden {

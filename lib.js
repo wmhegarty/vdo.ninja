@@ -60022,16 +60022,13 @@ function setupShowLayout() {
 		};
 		row.appendChild(button);
 	});
-	["show", "hide"].forEach(function (action) {
-		var button = document.createElement("button");
-		button.type = "button";
-		button.id = "plate-" + action + "-all";
-		setDirectorIcon(button, action === "show" ? "plateOn" : "plateOff", getTranslation(button.id));
-		button.onclick = function () {
-			setPlateVisibility(null, action === "show");
-		};
-		row.appendChild(button);
-	});
+	var plates = document.createElement("button");
+	plates.type = "button";
+	plates.id = "plate-toggle-all";
+	plates.onclick = function () {
+		setPlateVisibility(null, plates.getAttribute("aria-pressed") === "false");
+	};
+	row.appendChild(plates);
 	var edit = document.createElement("button");
 	edit.type = "button";
 	edit.id = "showEdit";
@@ -60307,8 +60304,10 @@ function drawShowLayout(people, main, choice) {
 			}
 		}
 	});
-	getById("plate-show-all").disabled = shown === available;
-	getById("plate-hide-all").disabled = !shown;
+	var plates = getById("plate-toggle-all");
+	plates.disabled = !available;
+	plates.setAttribute("aria-pressed", shown && shown < available ? "mixed" : String(!!shown));
+	setDirectorIcon(plates, shown ? "plateOff" : "plateOn", getTranslation(shown ? "plate-hide-all" : "plate-show-all"));
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
 		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
