@@ -58939,7 +58939,7 @@ function startDirectorAppPublisher(capture) {
 }
 
 // The Mac dock supplies window frames and planar stereo PCM for this document only.
-async function directorAppCapture(token, kind, data) {
+async function directorAppCapture(token, kind, data, appName) {
 	var button = document.getElementById("directorShareApp");
 	if (!button || !token) {
 		return false;
@@ -59006,6 +59006,14 @@ async function directorAppCapture(token, kind, data) {
 		return false;
 	}
 	if (!capture.canvas) {
+		if (capture.stop && typeof appName === "string" && appName.trim()) {
+			capture.defaultName = appName.trim().slice(0, 60);
+			var stop = capture.stop;
+			var name = directorAppName(session.showLayout, stop.dataset.sid, capture);
+			stop.dataset.audioName = name;
+			stop.lastChild.textContent = name;
+			stop.setAttribute("aria-label", stop.title + " " + name);
+		}
 		var extra = capture.stop && capture.stop.dataset.slot !== "0";
 		if (!extra && (session.screenStream || (session.screenShareElement && session.screenShareElement.tagName === "IFRAME"))) {
 			return false;
