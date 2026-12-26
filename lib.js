@@ -58928,7 +58928,7 @@ function setupDirectorRoom() {
 				return;
 			}
 		}
-		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", ".director-selected .director-close", "#showCancel"];
+		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", "#cancelSingle", ".director-selected .director-close", "#showCancel"];
 		for (var j = 0; j < selectors.length; j++) {
 			var close = document.querySelector(selectors[j]);
 			if (close && close.getClientRects().length) {
@@ -60174,8 +60174,22 @@ function setupShowLayout() {
 		button.type = "button";
 		button.dataset.layout = choice;
 		setDirectorIcon(button, choice, getTranslation("director-layout-" + choice));
+		if (choice === "one") {
+			button.setAttribute("aria-controls", "directorShowMain");
+		}
 		button.onclick = function () {
 			var current = session.showDraft || session.showLayout;
+			if (choice === "one") {
+				// Keep the picker out of the saved layout until a guest is chosen.
+				var guests = getShowPeople(current);
+				people.pickingFor = people.pickingFor === current || current.mode === "one" ? null : current;
+				drawShowLayout(guests, getShowMain(guests, current), current);
+				var first = people.querySelector("button[data-sid]");
+				if (first) {
+					first.focus();
+				}
+				return;
+			}
 			if (choice === "names" || choice === "rounded") {
 				current[choice] = !current[choice];
 				if (choice === "names" && current.titles) {
@@ -60188,6 +60202,10 @@ function setupShowLayout() {
 					});
 				}
 			} else {
+				if (people.pickingFor) {
+					people.pickingFor = null;
+					session.showLayoutState = null;
+				}
 				current.mode = choice;
 			}
 			saveShowLayout();
@@ -60210,6 +60228,14 @@ function setupShowLayout() {
 	row.appendChild(edit);
 	var people = document.createElement("div");
 	people.id = "directorShowMain";
+	// Handle Escape inside the picker before the dock closes the guest sidebar.
+	window.addEventListener("keydown", function (event) {
+		if (people.pickingFor && event.key === "Escape" && !event.defaultPrevented && !event.isComposing && people.contains(event.target)) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			people.querySelector("#cancelSingle").click();
+		}
+	}, true);
 	row.appendChild(people);
 	getById("directorlayout").insertBefore(row, getById("guestFeeds"));
 	row.after(getById("showEditor"));
@@ -60487,26 +60513,42 @@ function drawShowLayout(people, main, choice) {
 	plates.disabled = !available;
 	plates.setAttribute("aria-pressed", shown && shown < available ? "mixed" : String(!!shown));
 	setDirectorIcon(plates, shown ? "plateOff" : "plateOn", getTranslation(shown ? "plate-hide-all" : "plate-show-all"));
+	var row = getById("directorShowMain");
+	if (!people.length || row.pickingFor !== choice) {
+		row.pickingFor = null;
+	}
+	var picking = !!row.pickingFor;
+	var single = getById("directorShowLayout").querySelector('[data-layout="one"]');
+	single.disabled = !people.length;
+	single.setAttribute("aria-expanded", picking || (choice.mode === "one" && people.length > 1));
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
 		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
 	});
-	var row = getById("directorShowMain");
 	var focused = row.contains(document.activeElement) ? document.activeElement.dataset.sid : false;
 	row.innerHTML = "";
-	if (people.length < 2 || (choice.mode !== "host" && choice.mode !== "one")) {
+	if (!picking && (people.length < 2 || (choice.mode !== "host" && choice.mode !== "one"))) {
 		return;
 	}
 	var title = document.createElement("span");
-	title.innerText = getTranslation(choice.mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
+	title.innerText = getTranslation(!picking && choice.mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
 	row.appendChild(title);
 	people.forEach(function (person) {
 		var button = document.createElement("button");
 		button.type = "button";
 		button.dataset.sid = person.sid;
 		button.innerText = person.name;
-		button.setAttribute("aria-pressed", person === main);
+		button.setAttribute("aria-pressed", !picking && person === main);
 		button.onclick = function () {
+			if (picking) {
+				var guests = getShowPeople(choice);
+				if (!guests.some(function (guest) { return guest.sid === person.sid; })) {
+					updateShowLayout();
+					return;
+				}
+				row.pickingFor = null;
+				choice.mode = "one";
+			}
 			choice.main = person.sid;
 			saveShowLayout();
 		};
@@ -60515,6 +60557,17 @@ function drawShowLayout(people, main, choice) {
 			button.focus();
 		}
 	});
+	if (picking) {
+		var cancel = document.createElement("button");
+		cancel.type = "button";
+		cancel.id = "cancelSingle";
+		setDirectorIcon(cancel, "close", getTranslation("show-cancel"));
+		cancel.onclick = function () {
+			single.click();
+			single.focus();
+		};
+		row.appendChild(cancel);
+	}
 }
 
 function toggleGuestJoinOptions() {
