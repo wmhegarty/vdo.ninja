@@ -186,6 +186,7 @@ var miscTranslations = {
 	"director-show-link": "Show link for OBS",
 	"director-guests-short": "Guests",
 	"director-share-short": "Share",
+	"director-app-failed": "The additional app could not join. Check the room and try again.",
 	"director-app-name": "App name",
 	"director-app-short": "App",
 	"director-stop-app": "Stop sharing",
@@ -47289,7 +47290,17 @@ async function publishScreen2(constraints, audioList = [], audio = true, overrid
 	// webcam stream is used to generated an SDP
 	log("SCREEN SHARE SETUP - publishScreen2");
 
-	if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+	// Only the same-origin publisher created by the dock receives a captured stream.
+	var appStream = window.frameElement && window.frameElement.directorAppStream;
+	if (appStream) {
+		if (!appStream.active || session.streamID !== window.frameElement.dataset.sid) {
+			return false;
+		}
+		audioList = [];
+		// Room guests hear the share. OBS already has its dedicated native mixer source.
+		session.sceneMuteButton = true;
+		session.sceneMuted = true;
+	} else if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
 		warnScreenShareUnsupported();
 		return false;
 	}
@@ -47394,8 +47405,8 @@ async function publishScreen2(constraints, audioList = [], audio = true, overrid
 	log(constraints);
 	getUserMediaRequestID += 1;
 	var gumID = getUserMediaRequestID;
-	return navigator.mediaDevices
-		.getDisplayMedia(constraints)
+	var media = appStream ? Promise.resolve(appStream) : navigator.mediaDevices.getDisplayMedia(constraints);
+	return media
 		.then(async function (stream) {
 			if (getUserMediaRequestID !== gumID) {
 				warnlog("GET USER MEDIA CALL HAS EXPIRED 3");
@@ -58210,20 +58221,16 @@ function toggleScreenShareMode(sstype) {
 	}
 }
 
-function createScreenShareURL(transparent = true, roomid = session.roomid) {
-	// iframe.src =
-	if (session.screenShareElement) {
-		var iFrameID = session.streamID.substring(0, 12) + "_" + session.generateStreamID(5);
-	} else if (session.screenshareid) {
-		var iFrameID = session.screenshareid;
-	} else {
-		var iFrameID = session.streamID.substring(0, 12) + "_" + session.generateStreamID(5);
-	}
-
-	if (session.exclude) {
-		session.exclude.push(iFrameID);
-	} else {
-		session.exclude = [];
+function createScreenShareURL(transparent = true, roomid = session.roomid, appID = false) {
+	// A second dock app needs its own guest card. Ordinary iframe shares exclude themselves.
+	var iFrameID = appID;
+	if (!appID) {
+		if (!session.screenShareElement && session.screenshareid) {
+			iFrameID = session.screenshareid;
+		} else {
+			iFrameID = session.streamID.substring(0, 12) + "_" + session.generateStreamID(5);
+		}
+		session.exclude = session.exclude || [];
 		session.exclude.push(iFrameID);
 	}
 
@@ -58354,7 +58361,7 @@ function createScreenShareURL(transparent = true, roomid = session.roomid) {
 	if (transparent) {
 		extras += "&transparent&cleanish";
 	}
-	if (session.screenshareVideoOnly) {
+	if (!appID && session.screenshareVideoOnly) {
 		extras += "&screensharevideoonly&audiodevice=0";
 	}
 	// manual, since I don't want to use the auto-mixer.
@@ -58892,27 +58899,65 @@ function labelDirectorShare(button) {
 	button.appendChild(document.createTextNode(getTranslation(active ? "director-app-short" : "director-share-short")));
 }
 
+function startDirectorAppPublisher(capture) {
+	var frame = document.createElement("iframe");
+	var sid = capture.stop.dataset.sid;
+	var link = new URL(createScreenShareURL(false, session.roomid, sid), location.href);
+	link.searchParams.set("label", capture.stop.lastChild.textContent);
+	link.searchParams.set("cleanoutput", "");
+	link.searchParams.set("stereo", "1");
+	link.searchParams.delete("muted");
+	link.searchParams.delete("record");
+	link.searchParams.delete("autorecordlocal");
+	frame.hidden = true;
+	frame.allow = "autoplay; camera 'none'; microphone 'none'; display-capture 'none'";
+	frame.dataset.sid = sid;
+	frame.directorAppStream = capture.stream;
+	frame.src = link.href;
+	capture.frame = frame;
+	document.body.appendChild(frame);
+	// Never leave a window capturing indefinitely if the embedded publisher cannot join.
+	capture.timeout = setTimeout(function () {
+		warnUser(getTranslation("director-app-failed"), 5000);
+		directorAppCapture(capture.stop.dataset.token, "stop");
+	}, 30000);
+}
+
 // The Mac dock supplies window frames and planar stereo PCM for this document only.
 async function directorAppCapture(token, kind, data) {
 	var button = document.getElementById("directorShareApp");
-	if (!button || !token || button.dataset.captureToken !== token) {
+	if (!button || !token) {
 		return false;
 	}
-	var capture = button.capture;
+	var capture = button.captures ? button.captures.get(token) : button.capture;
+	if (!capture || capture.token !== token) {
+		return false;
+	}
 	if (kind === "stop") {
-		delete button.dataset.captureToken;
-		delete button.capture;
-		labelDirectorShare(button);
-		if (capture) {
-			clearInterval(capture.refresh);
-			if (capture.stream && session.screenStream === capture.stream) {
-				stopSecondScreenshare();
-			}
-			capture.context.close();
+		if (capture.stop) {
+			button.captures.delete(token);
+			capture.stop.remove();
+			button.disabled = false;
+		} else {
+			delete button.dataset.captureToken;
+			delete button.capture;
+			labelDirectorShare(button);
 		}
+		clearInterval(capture.refresh);
+		clearTimeout(capture.timeout);
+		if (capture.frame) {
+			capture.frame.directorAppStream = null;
+			capture.frame.remove();
+		} else if (capture.stream && session.screenStream === capture.stream) {
+			stopSecondScreenshare();
+		}
+		if (capture.stream) {
+			capture.stream.getTracks().forEach(function (track) { track.stop(); });
+		}
+		capture.context.close();
 		return true;
 	}
-	if (!capture || session.taintedSession || (capture.stream && (session.screenStream !== capture.stream || !capture.stream.active))) {
+	if (session.taintedSession || (capture.stream && (!capture.stream.active || (!capture.frame && session.screenStream !== capture.stream)))) {
 		return false;
 	}
 	if (kind === "audio") {
@@ -58942,11 +58987,12 @@ async function directorAppCapture(token, kind, data) {
 	var image = new Image();
 	image.src = "data:image/jpeg;base64," + data;
 	await image.decode();
-	if (button.capture !== capture) {
+	if ((button.captures ? button.captures.get(token) : button.capture) !== capture) {
 		return false;
 	}
 	if (!capture.canvas) {
-		if (session.screenStream || (session.screenShareElement && session.screenShareElement.tagName === "IFRAME")) {
+		var extra = capture.stop && capture.stop.dataset.slot !== "0";
+		if (!extra && (session.screenStream || (session.screenShareElement && session.screenShareElement.tagName === "IFRAME"))) {
 			return false;
 		}
 		var canvas = document.createElement("canvas");
@@ -58962,11 +59008,18 @@ async function directorAppCapture(token, kind, data) {
 				canvas.getContext("2d").drawImage(canvas, 0, 0);
 			}
 		}, 1000);
-		await createSecondStream(capture.stream);
+		if (extra) {
+			startDirectorAppPublisher(capture);
+		} else {
+			await createSecondStream(capture.stream);
+		}
+		if (capture.stop && button.captures.has(token)) {
+			button.disabled = button.captures.size >= Number(button.dataset.nativeSlots);
+		}
 	}
 	capture.lastFrame = Date.now();
 	capture.canvas.getContext("2d").drawImage(image, 0, 0);
-	return session.screenStream === capture.stream;
+	return capture.frame ? capture.frame.isConnected : session.screenStream === capture.stream;
 }
 
 function setupDirectorRoom() {
@@ -59015,15 +59068,37 @@ function setupDirectorRoom() {
 		link.searchParams.set("view", "");
 		link.searchParams.set("label", getTranslation("guest-view-shared-screen"));
 		share.dataset.link = link.href;
-		share.dataset.nativeReady = "1";
+		share.dataset.nativeReady = "2";
 		labelDirectorShare(share);
 		share.classList.remove("hidden");
 		share.onclick = function () {
 			if (share.dataset.nativeDock) {
-				if (share.dataset.captureToken && !share.capture && !session.screenStream && (!session.screenShareElement || session.screenShareElement.tagName === "VIDEO")) {
-					var context = new AudioContext({ sampleRate: 48000 });
-					share.capture = { context: context, output: context.createMediaStreamDestination(), next: 0 };
-					context.resume();
+				var token = share.dataset.captureToken;
+				if (!token || share.capture) {
+					return;
+				}
+				var context = new AudioContext({ sampleRate: 48000 });
+				var capture = { token: token, context: context, output: context.createMediaStreamDestination(), next: 0 };
+				context.resume();
+				if (share.dataset.nativeSlots) {
+					delete share.dataset.captureToken;
+					share.captures = share.captures || new Map();
+					share.captures.set(token, capture);
+					share.disabled = true;
+					var stop = document.createElement("button");
+					stop.type = "button";
+					stop.dataset.token = token;
+					stop.dataset.slot = share.dataset.slot;
+					stop.dataset.sid = share.dataset.slot === "0" ? session.streamID + ":s" : session.generateStreamID(12);
+					stop.title = getTranslation("director-stop-app");
+					stop.innerHTML = '<img width="22" height="22" alt="" src="./thirdparty/fontawesome/7.3.1/stop.svg"><span></span>';
+					stop.lastChild.textContent = getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
+					stop.setAttribute("aria-label", stop.title + " " + stop.lastChild.textContent);
+					capture.stop = stop;
+					getById("directorCaptures").appendChild(stop);
+				} else {
+					// Older installed docks send one token and use Share as their stop button.
+					share.capture = capture;
 					labelDirectorShare(share);
 				}
 				return;
@@ -59040,6 +59115,9 @@ function setupDirectorRoom() {
 	layout.insertBefore(getById("joinRequestPanel"), getById("guestFeeds"));
 	layout.appendChild(getById("roomHeader")); // the help link sits below the guests
 	setupShowLayout();
+	var captures = document.createElement("div");
+	captures.id = "directorCaptures";
+	getById("directorShowLayout").before(captures);
 
 	// Keep headings outside guestFeeds so they never take a numbered mixer slot.
 	var feeds = getById("guestFeeds");
@@ -59287,8 +59365,20 @@ function setupDirectorCard(card) {
 	}
 }
 
+function directorCaptureForStream(sid) {
+	var share = getById("directorShareApp");
+	if (share && share.captures) {
+		for (var capture of share.captures.values()) {
+			if (capture.stop.dataset.sid === sid) {
+				return capture;
+			}
+		}
+	}
+	return null;
+}
+
 function isDirectorApp(card, sid) {
-	return card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(card.querySelector("video"));
+	return !!directorCaptureForStream(sid) || card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(card.querySelector("video"));
 }
 
 function directorAppName(choice, sid) {
@@ -59339,6 +59429,16 @@ function updateDirectorAppName(card, choice) {
 	var name = directorAppName(choice, sid);
 	if (document.activeElement !== parts.appName) {
 		parts.appName.value = name;
+	}
+	var capture = directorCaptureForStream(sid);
+	if (capture) {
+		clearTimeout(capture.timeout);
+		var stop = capture.stop;
+		var label = name || getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
+		if (stop.lastChild.textContent !== label) {
+			stop.lastChild.textContent = label;
+			stop.setAttribute("aria-label", stop.title + " " + label);
+		}
 	}
 	parts.name.innerText = name || parts.sourceName;
 }

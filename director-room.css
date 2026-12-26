@@ -364,6 +364,29 @@
 }
 
 /* Show layout */
+.director-room #directorCaptures:not(:empty) {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+.director-room #directorlayout #directorCaptures button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	flex: 1;
+	padding: 3px 8px;
+}
+.director-room #directorCaptures span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.director-room #directorTop #directorShareApp:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
 #directorShowLayout {
 	display: none;
 }
