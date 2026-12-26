@@ -185,17 +185,25 @@ function checkAlive(client, callback) {
 
 // ---- Joining, waiting and approval ----
 
+async function validLogin(cookie) {
+	try {
+		const answer = await fetch(LOGIN_URL, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(3000) });
+		return answer.ok;
+	} catch (error) {
+		console.error("Could not check a login:", error.message);
+		return false;
+	}
+}
+
 function checkLogin(client, callback) {
 	if (!LOGIN_URL || client.signedIn) {
 		callback();
 		return;
 	}
-	fetch(LOGIN_URL, { headers: { cookie: client.cookie }, redirect: "manual", signal: AbortSignal.timeout(3000) })
-		.then(answer => {
-			client.signedIn = answer.ok;
-		})
-		.catch(error => console.error("Could not check a login:", error.message))
-		.then(callback);
+	validLogin(client.cookie).then(ok => {
+		client.signedIn = ok;
+		callback();
+	});
 }
 
 function rememberReturn(client) {
@@ -229,6 +237,8 @@ function enter(client, id, claim) {
 	client.room = id;
 	client.home = client.home || id;
 	if (claim === true) {
+		clearTimeout(room.recovery);
+		room.recovery = null;
 		room.director = client;
 	} else if (room.director) {
 		list.director = room.director.uuid;
@@ -240,6 +250,34 @@ function enter(client, id, claim) {
 	if (claim === true) notice.director = true;
 	tellRoom(id, notice);
 	room.members.add(client);
+	if (claim === false && !room.director) scheduleRecovery(id, room, client.visitor);
+}
+
+// A second Director can still be connected when the original leaves. Give the
+// original socket's normal five-second reconnect first chance to reclaim the room.
+function scheduleRecovery(id, room, visitor) {
+	if (room.recovery) return;
+	const lock = getLock(id);
+	if (!lock || !lock.key) return;
+	// Never promote a different browser just because it has the same room link.
+	const candidates = [...room.members].filter(member => member.claimed && member.visitor === visitor &&
+		member.home === id && sameKey(lock.key, member.key));
+	if (!candidates.length) return;
+	const timer = setTimeout(async () => {
+		for (const candidate of candidates) {
+			if (!room.members.has(candidate)) continue;
+			const ok = !LOGIN_URL || await validLogin(candidate.cookie);
+			if (rooms.get(id) !== room || room.director || room.recovery !== timer || getLock(id) !== lock) break;
+			if (!ok || !room.members.has(candidate) || candidate.ws.readyState !== WebSocket.OPEN) continue;
+			candidate.signedIn = !!LOGIN_URL;
+			room.members.delete(candidate); // enter builds the listing from everyone else
+			enter(candidate, id, true);
+			room.waiting.forEach(guest => askDirector(guest));
+			return;
+		}
+		if (room.recovery === timer) room.recovery = null;
+	}, 10000);
+	room.recovery = timer;
 }
 
 // Puts someone who is in the room back among those who wait to be let in.
@@ -401,6 +439,7 @@ function leave(client) {
 	room.members.delete(client);
 	if (room.director === client) {
 		room.director = null;
+		scheduleRecovery(id, room, client.visitor);
 		const lock = getLock(id);
 		if (lock) {
 			lock.until = Date.now() + LOCK_LIFETIME;

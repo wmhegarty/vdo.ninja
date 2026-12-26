@@ -16,6 +16,10 @@ It is not for use with Steve Seguin's hosted services. A site that uses it must 
 - A guest who loses the connection or reloads can return within two minutes without asking again.
 - A room that its director has never opened is not locked yet. Open it before you send out the link.
 
+## Director recovery
+
+A disconnected Director normally reconnects after five seconds. If the same browser already has an open Director that tried to claim this room, the server gives the original connection ten seconds to return. It then retries control in place for that browser, checking the room key and any required login again. A temporary login failure in a vacant room also gets one retry after ten seconds. A different browser waiting behind an active director does not automatically take over.
+
 ## Logins
 
 With `LOGIN_URL`, only people who are signed in can direct a room, whatever the link says. Guests need no login, but can only join rooms that a signed-in director has opened. Until then they wait. A room key still lets OBS links in without approval, but no longer makes anyone the director. Publishing without a room needs a login too; watching such a stream does not.

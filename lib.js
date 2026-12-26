@@ -185,6 +185,9 @@ var miscTranslations = {
 	"director-rooms": "Rooms",
 	"director-show-link": "Show link for OBS",
 	"director-invite": "Invite guests",
+	"director-reconnecting": "Reconnecting to the room…",
+	"director-waiting-control": "Another director controls this room.",
+	"director-retry-control": "Director control unavailable. If it doesn’t return, sign in again from Rooms.",
 	"director-backstage-warning": "Backstage guests may be visible",
 	"director-copy-obs": "Copy guest link for OBS",
 	"director-link-options": "Link options",
@@ -58743,6 +58746,7 @@ function setupDirectorRoom() {
 	getById("press2talk").querySelector("span").innerText = getTranslation("director-go-live");
 	getById("press2talk").querySelector("span").removeAttribute("data-translate"); // or a language file that loads later replaces it
 	var layout = getById("directorlayout");
+	layout.insertBefore(getById("directorConnection"), getById("guestFeeds"));
 	layout.insertBefore(getById("directorNotice"), getById("guestFeeds"));
 	layout.insertBefore(getById("joinRequestPanel"), getById("guestFeeds"));
 	layout.appendChild(getById("roomHeader")); // the help link sits below the guests
@@ -59060,7 +59064,49 @@ function selectDirectorCard(selected) {
 	updateDirectorHeadings();
 }
 
+function updateDirectorConnection() {
+	if (!session.siteSignaling || session.wssSetViaUrl || session.noRoomClaim || session.directorView || !session.director || session.taintedSession) {
+		return;
+	}
+	var status = getById("directorConnection");
+	var message = "";
+	if (!session.ws || session.ws.readyState !== WebSocket.OPEN || session.joiningRoom || session.directorState === null) {
+		message = "director-reconnecting";
+	} else if (session.directorState === false) {
+		message = session.directorUUID ? "director-waiting-control" : "director-retry-control";
+	}
+	if (message) {
+		if (status.dataset.message !== message) {
+			status.dataset.message = message;
+			status.textContent = getTranslation(message);
+			status.classList.remove("hidden");
+		}
+		return;
+	}
+	if (status.dataset.message && session.directorState === true) {
+		delete status.dataset.message;
+		status.classList.add("hidden");
+		if (session.directorUUID) {
+			return; // approved co-director
+		}
+		if (!document.getElementById("dirroomid")) {
+			getById("head4").innerHTML = '<span><span id="dirroomid"></span></span>';
+			getById("dirroomid").textContent = session.roomid;
+		}
+		session.startSceneRestoreRenewal();
+		for (var id in session.pcs) {
+			var viewer = session.pcs[id];
+			if (viewer.scene === "1" && !viewer.solo && viewer.connectionState === "connected") {
+				session.initialDirectorSync(id);
+				viewer.showLayoutSince = 0;
+				viewer.showLayoutAt = 0;
+			}
+		}
+	}
+}
+
 function updateDirectorSpeakers() {
+	updateDirectorConnection();
 	var now = Date.now();
 	for (var UUID in session.rpcs) {
 		var card = document.getElementById("container_" + UUID);
