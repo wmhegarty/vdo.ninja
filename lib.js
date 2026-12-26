@@ -219,6 +219,11 @@ var miscTranslations = {
 	"plate-hide": "Hide lower third",
 	"plate-show-all": "Show all lower thirds",
 	"plate-hide-all": "Hide all lower thirds",
+	"plate-upload": "Upload logo",
+	"plate-file": "Choose or drop a PNG, JPEG, WebP or SVG up to 5 MB",
+	"plate-custom": "My logo",
+	"plate-invalid": "Choose a valid PNG, JPEG, WebP or SVG up to 5 MB.",
+	"plate-limit": "These logos are too large for the show feed. Try a simpler image.",
 	"plate-icon": "Name icon",
 	"plate-position": "Icon position",
 	"plate-none": "No icon",
@@ -10091,6 +10096,7 @@ function updateMixerRun(e = false) {
 						plateIn: layout[vid.dataset.sid].plateIn,
 						plateOut: layout[vid.dataset.sid].plateOut,
 						badge: layout[vid.dataset.sid].badge,
+						logo: layout[vid.dataset.sid].logo,
 						badgeSide: layout[vid.dataset.sid].badgeSide,
 						plate: layout[vid.dataset.sid].plate,
 						subtitle: layout[vid.dataset.sid].subtitle,
@@ -58735,10 +58741,6 @@ function updateGuestSpeakers() {
 var directorIcons = {
 	plateOn: "M2 5h20v14H2z M5 15h8 M17 10v6 M14 13h6",
 	plateOff: "M2 5h20v14H2z M5 15h7 M15 13h5",
-	star: "M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z",
-	music: "M9 17V5l12-2v12 M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0 M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0",
-	camera: "M3 6h12v12H3z M15 10l6-4v12l-6-4z",
-	heart: "M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5z",
 	zoom: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M7 10h6 M10 7v6",
 	horizontal: "M3 12h18 M8 7l-5 5 5 5 M16 7l5 5-5 5",
 	vertical: "M12 3v18 M7 8l5-5 5 5 M7 16l5 5 5-5",
@@ -59326,10 +59328,26 @@ function drawShowPlate(label, item, width, height) {
 	label.style.setProperty("--plate-accent", /^#[0-9a-f]{6}$/i.test(item.accent) ? item.accent : "#ff7138");
 	label.style.fontSize = Math.min(height * 0.12, Math.max(9, Math.min(width * 0.043, height * 0.072, 0.03 * width + 1))) + "px";
 	var name = label.firstChild;
+	var image = name.querySelector("img");
 	name.textContent = item.text;
-	if (["mic", "star", "music", "check", "camera", "heart"].indexOf(item.badge) !== -1) {
-		var icon = document.createElement("i");
-		setDirectorIcon(icon, item.badge, getTranslation("plate-" + item.badge));
+	var icon;
+	if (item.badge === "custom" && typeof item.logo === "string" && item.logo.length <= 6000 && /^data:image\/(png|webp);base64,[a-zA-Z0-9+/]+=*$/.test(item.logo)) {
+		icon = document.createElement("i");
+		if (!image || image.src !== item.logo) {
+			image = document.createElement("img");
+			image.alt = "";
+			image.src = item.logo;
+		}
+		icon.appendChild(image);
+	} else if (["mic", "star", "music", "check", "camera", "heart"].indexOf(item.badge) !== -1) {
+		icon = document.createElement("i");
+		var symbol = document.createElement("img");
+		symbol.className = "plate-symbol";
+		symbol.alt = "";
+		symbol.src = "./thirdparty/fontawesome/" + (item.badge === "mic" ? "microphone" : item.badge) + ".svg";
+		icon.appendChild(symbol);
+	}
+	if (icon) {
 		if (item.badgeSide === "after") {
 			icon.className = "plate-after";
 			name.appendChild(icon);
@@ -59407,6 +59425,83 @@ function setupShowEditor(edit) {
 			select.add(new Option((i > 1 ? label + " · " : "") + getTranslation("plate-" + value), value));
 		});
 	});
+	var upload = getById("showUpload");
+	var fileInput = getById("showLogoFile");
+	upload.textContent = getTranslation("plate-upload");
+	upload.title = getTranslation("plate-file");
+	upload.setAttribute("aria-label", upload.textContent);
+	upload.onclick = function () { fileInput.click(); };
+	fileInput.onchange = function () {
+		loadLogo(fileInput.files[0]);
+		fileInput.value = "";
+	};
+	upload.ondragover = function (event) {
+		event.preventDefault();
+	};
+	upload.ondrop = function (event) {
+		event.preventDefault();
+		event.stopPropagation();
+		loadLogo(event.dataTransfer.files[0]);
+	};
+
+	// Only a small raster copy travels with the layout. The dock and OBS have separate storage.
+	async function loadLogo(file) {
+		if (!file) {
+			return;
+		}
+		if (file.size > 5 * 1024 * 1024 || ["image/png", "image/jpeg", "image/webp", "image/svg+xml"].indexOf(file.type) === -1) {
+			warnUser(getTranslation("plate-invalid"), 4000);
+			return;
+		}
+		var draft = session.showDraft;
+		var sid = stage.dataset.selected;
+		var url = URL.createObjectURL(file);
+		var image = new Image();
+		try {
+			image.src = url;
+			await image.decode();
+			if (draft !== session.showDraft || stage.dataset.selected !== sid) {
+				return;
+			}
+			var canvas = document.createElement("canvas");
+			var logo = "";
+			for (var size = 160; size >= 40; size -= 20) {
+				var scale = Math.min(size / image.naturalHeight, size * 3 / image.naturalWidth);
+				canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+				canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+				canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+				logo = canvas.toDataURL("image/png");
+				if (logo.length > 6000) {
+					logo = canvas.toDataURL("image/webp", 0.9);
+				}
+				if (logo.length <= 6000) {
+					break;
+				}
+			}
+			var total = logo.length;
+			Object.keys(draft.titles).forEach(function (id) {
+				if (id !== sid && draft.titles[id].logo) {
+					total += draft.titles[id].logo.length;
+				}
+			});
+			if (logo.length > 6000 || total > 42000) {
+				warnUser(getTranslation("plate-limit"), 4000);
+				return;
+			}
+			var graphic = draft.titles[sid] || {};
+			graphic.logo = logo;
+			graphic.badge = "custom";
+			if (graphic.visible !== false) {
+				graphic.visible = true;
+			}
+			draft.titles[sid] = graphic;
+			updateShowLayout();
+		} catch (error) {
+			warnUser(getTranslation("plate-invalid"), 4000);
+		} finally {
+			URL.revokeObjectURL(url);
+		}
+	}
 	var key = "directorShowPresets:" + session.roomid;
 	setDirectorIcon(save, "save", getTranslation("show-save"));
 	setDirectorIcon(remove, "trash", getTranslation("show-delete"));
@@ -59757,7 +59852,14 @@ function selectShowTile(tile) {
 		role.value = graphic && graphic.role || "";
 	}
 	getById("showColor").value = graphic && graphic.color || "#ff7138";
-	getById("showBadge").value = graphic && graphic.badge || "none";
+	var badge = getById("showBadge");
+	var custom = badge.querySelector('option[value="custom"]');
+	if (graphic && graphic.logo && !custom) {
+		badge.add(new Option(getTranslation("plate-custom"), "custom"));
+	} else if (custom && !(graphic && graphic.logo)) {
+		custom.remove();
+	}
+	badge.value = graphic && graphic.badge || "none";
 	getById("showBadgeSide").value = graphic && graphic.side || "before";
 	getById("showBadgeSide").disabled = getById("showBadge").value === "none";
 	getById("showEnter").value = graphic && graphic.enter || "fade";
@@ -60029,12 +60131,15 @@ function buildShowLayout(people, mode, main, choice) {
 		}
 		if (choice.titles && Object.prototype.hasOwnProperty.call(choice.titles, person.sid)) {
 			var graphic = choice.titles[person.sid];
-			if (graphic.text || graphic.role || (graphic.visible && !person.screen)) {
+			if (graphic.text || graphic.role || (graphic.visible && person.caption && !person.screen)) {
 				item.text = graphic.text || person.caption || graphic.role;
 				item.subtitle = graphic.text || person.caption ? graphic.role : "";
 			}
 			item.accent = graphic.color;
 			item.badge = graphic.badge;
+			if (graphic.badge === "custom" && graphic.visible !== false && item.text) {
+				item.logo = graphic.logo;
+			}
 			item.badgeSide = graphic.side;
 			item.plateIn = graphic.enter;
 			item.plateOut = graphic.exit;

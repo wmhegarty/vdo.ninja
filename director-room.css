@@ -1556,8 +1556,25 @@
 .show-plate > b > i.plate-after {
 	margin-left: 0.32em;
 }
-.show-plate > b > i svg {
+.director-room #directorlayout #showEditor .show-editor-row #showUpload {
+	flex: 0 0 auto;
+	width: auto;
+	font-size: 12px;
+	padding: 0 8px;
+}
+.show-plate > b > i > img {
+	display: block;
+	width: auto;
+	height: 1em;
+	max-width: 3em;
+	object-fit: contain;
+}
+
+.show-plate > b > i > img.plate-symbol {
 	width: 0.9em;
 	height: 0.9em;
-	stroke-width: 2;
+	filter: brightness(0) invert(1);
+}
+.plate-light > b > i > img.plate-symbol {
+	filter: none;
 }
