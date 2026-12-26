@@ -287,6 +287,8 @@ var miscTranslations = {
 	"director-layout-names": "Names",
 	"director-layout-rounded": "Rounded corners",
 	"director-layout-who-large": "Who is large",
+	"director-share-people": "App + people",
+	"director-share-only": "App only",
 	"director-layout-who-shown": "Who to show",
 	"director-put-me-on": "Put me on the show",
 	"director-take-me-off": "Take me off",
@@ -59694,6 +59696,7 @@ function setupShowEditor(edit) {
 			return;
 		}
 		var layout = JSON.parse(JSON.stringify(session.showDraft));
+		delete layout.share;
 		layout.order = getShowPeople(layout).map(function (person) { return person.sid; });
 		saved[index] = { name: name, layout: layout };
 		storePresets(saved, name);
@@ -59804,6 +59807,7 @@ function setupShowEditor(edit) {
 			return;
 		}
 		if (stage.firstChild.item.w > 50 && (from === stage.firstChild || to === stage.firstChild)) {
+			delete draft.share;
 			draft.mode = "host";
 			draft.main = from === stage.firstChild ? b : a;
 		}
@@ -60182,7 +60186,7 @@ function setupShowLayout() {
 			if (choice === "one" || choice === "host") {
 				// Keep the picker out of the saved layout until a guest is chosen.
 				var guests = getShowPeople(current);
-				if (current.mode === choice || (people.pickingFor && people.pickingFor.button === button)) {
+				if ((!current.share && current.mode === choice) || (people.pickingFor && people.pickingFor.button === button)) {
 					people.pickingFor = null;
 				} else {
 					people.pickingFor = { layout: current, button: button };
@@ -60210,6 +60214,7 @@ function setupShowLayout() {
 					people.pickingFor = null;
 					session.showLayoutState = null;
 				}
+				delete current.share;
 				current.mode = choice;
 			}
 			saveShowLayout();
@@ -60240,6 +60245,9 @@ function setupShowLayout() {
 			people.querySelector("#cancelShowPicker").click();
 		}
 	}, true);
+	var shares = document.createElement("div");
+	shares.id = "directorShowShares";
+	row.appendChild(shares);
 	row.appendChild(people);
 	row.appendChild(edit);
 	getById("directorlayout").insertBefore(row, getById("guestFeeds"));
@@ -60281,7 +60289,7 @@ function getShowPeople(choice) {
 			name: card.directorCard.name.innerText,
 			caption: card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? card.directorCard.name.innerText : "", // viewers should not see "You" or "Guest"
 			director: card.id === "container_director",
-			screen: card.id.slice(-7) === "_screen" || card.id === "container_screen_director",
+			screen: card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(video),
 			upright: !!(video && video.videoHeight > video.videoWidth),
 			solo: !!(solo && solo.classList.contains("pressed"))
 		});
@@ -60292,6 +60300,10 @@ function getShowPeople(choice) {
 			var second = choice.order.indexOf(b.sid);
 			return (first < 0 ? choice.order.length : first) - (second < 0 ? choice.order.length : second);
 		});
+	}
+	// A presentation lasts only while its source is on the show.
+	if (choice.share && !people.some(function (person) { return person.screen && person.sid === choice.share.sid; })) {
+		delete choice.share;
 	}
 	return people;
 }
@@ -60424,6 +60436,13 @@ function showComposition(choice, people, main) {
 	if (solo) {
 		return buildShowLayout(people, "one", solo, choice);
 	}
+	if (choice.share) {
+		var app = screens.find(function (screen) { return screen.sid === choice.share.sid; });
+		if (app) {
+			var cast = people.filter(function (person) { return !person.screen || person === app; });
+			return buildShowLayout(cast, choice.share.mode, app, choice);
+		}
+	}
 	if (choice.mode === "grid" && screens.length === 1) {
 		return buildShowLayout(people, "host", screens[0], choice);
 	}
@@ -60436,7 +60455,7 @@ function updateShowLayout() {
 	var main = getShowMain(people, choice);
 	var draft = session.showDraft;
 	// Pan and zoom update the canvas directly. Keep the captured tile mounted during a drag.
-	var state = JSON.stringify([choice, draft && [draft.mode, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
+	var state = JSON.stringify([choice, draft && [draft.mode, draft.share, draft.order, draft.main, draft.names, draft.rounded, draft.titles, draft.backdrop, draft.base, draft.plate, draft.plateOpacity, getById("showStage").clientWidth], people]);
 	if (state !== session.showLayoutState) {
 		session.showLayoutState = state;
 		if (draft) {
@@ -60456,7 +60475,7 @@ function updateShowLayout() {
 			solo = person;
 		}
 	});
-	if (choice.mode !== "grid" || choice.names || choice.rounded || choice.order || choice.frames || choice.titles) {
+	if (choice.share || choice.mode !== "grid" || choice.names || choice.rounded || choice.order || choice.frames || choice.titles) {
 		layout = showComposition(choice, people, main);
 	}
 
@@ -60523,18 +60542,53 @@ function drawShowLayout(people, main, choice) {
 		row.pickingFor = null;
 	}
 	var picking = row.pickingFor;
-	var mode = picking ? picking.button.dataset.layout : choice.mode;
+	var mode = picking ? picking.button.dataset.layout : choice.share ? "" : choice.mode;
+	var shares = getById("directorShowShares");
+	shares.innerHTML = "";
+	people.forEach(function (app) {
+		if (!app.screen) {
+			return;
+		}
+		var group = document.createElement("div");
+		group.setAttribute("role", "group");
+		group.setAttribute("aria-label", app.name);
+		var label = document.createElement("span");
+		label.textContent = app.name;
+		group.appendChild(label);
+		["host", "one"].forEach(function (presentation) {
+			var button = document.createElement("button");
+			button.type = "button";
+			button.textContent = getTranslation(presentation === "host" ? "director-share-people" : "director-share-only");
+			var active = choice.share && choice.share.sid === app.sid && choice.share.mode === presentation;
+			button.setAttribute("aria-pressed", !!active);
+			button.onclick = function () {
+				if (!getShowPeople(choice).some(function (person) { return person.screen && person.sid === app.sid; })) {
+					updateShowLayout();
+					return;
+				}
+				row.pickingFor = null;
+				if (active) {
+					delete choice.share;
+				} else {
+					choice.share = { sid: app.sid, mode: presentation };
+				}
+				saveShowLayout();
+			};
+			group.appendChild(button);
+		});
+		shares.appendChild(group);
+	});
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
 		if (name === "one" || name === "host") {
 			button.disabled = !people.length;
 			button.setAttribute("aria-expanded", mode === name && (!!picking || people.length > 1));
 		}
-		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
+		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : !choice.share && choice.mode === name);
 	});
 	var focused = row.contains(document.activeElement) ? document.activeElement.dataset.sid : false;
 	row.innerHTML = "";
-	if (!picking && (people.length < 2 || (choice.mode !== "host" && choice.mode !== "one"))) {
+	if (!picking && (choice.share || people.length < 2 || (choice.mode !== "host" && choice.mode !== "one"))) {
 		return;
 	}
 	var prompt = getTranslation(mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
@@ -60558,6 +60612,7 @@ function drawShowLayout(people, main, choice) {
 					return;
 				}
 				row.pickingFor = null;
+				delete choice.share;
 				choice.mode = mode;
 			}
 			choice.main = person.sid;

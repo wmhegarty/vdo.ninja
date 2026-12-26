@@ -321,12 +321,29 @@
 .director-room #directorShowLayout {
 	margin-bottom: 18px;
 }
+.director-room #directorShowShares > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+.director-room #directorShowShares > div + div {
+	margin-top: 4px;
+}
+.director-room #directorShowShares span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex: 1 1 86px;
+}
+.director-room #directorShowShares,
 .director-room #directorShowMain {
 	width: 100%;
 }
 .director-room #directorShowLayout #directorShowMain {
 	gap: 4px;
 }
+.director-room #directorlayout #directorShowLayout #directorShowShares button,
 .director-room #directorlayout #directorShowLayout #directorShowMain > button {
 	min-height: 26px;
 	padding: 3px 7px;
@@ -336,6 +353,7 @@
 	margin-right: 0;
 	font-size: 12px;
 }
+.director-room #directorShowShares:empty,
 .director-room #directorShowMain:empty {
 	display: none;
 }
