@@ -450,6 +450,53 @@
 .director-room .director-close {
 	display: none;
 }
+.director-room #directorlayout .edit-plate {
+	width: 100%;
+	margin: 0 0 12px;
+}
+.director-room #directorlayout .edit-plate[aria-expanded="true"] {
+	color: var(--dr-accent-light);
+	border-color: var(--dr-accent);
+}
+.director-room .controlCenterBox #plateFields {
+	margin-bottom: 16px;
+	font: 13px/1.4 var(--dr-font);
+	color: var(--dr-text);
+	text-align: left;
+}
+.director-room #plateSample {
+	position: relative;
+	overflow: hidden;
+	border-radius: 6px;
+	background: linear-gradient(125deg, #343c49, #15191f);
+	margin-bottom: 8px;
+}
+.director-room #plateSample::before {
+	content: "";
+	display: block;
+	padding-top: 56.25%;
+}
+.director-room #plateSample::after {
+	content: attr(data-hint);
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	transform: translateY(-50%);
+	color: var(--dr-soft);
+	text-align: center;
+	pointer-events: none;
+}
+.director-room #plateActions:not(.hidden) {
+	display: flex;
+	justify-content: flex-end;
+	gap: 6px;
+	margin-top: 10px;
+}
+.director-room #directorlayout #plateFields #plateSave {
+	background: var(--dr-accent);
+	color: var(--brand-on-accent);
+}
 .director-room .director-identity .streamID {
 	display: flex;
 	flex-wrap: wrap;
@@ -1321,26 +1368,30 @@
 	color: var(--dr-text);
 	font: 13px/1.4 var(--dr-font);
 }
-.director-room #showEditor .show-editor-row {
+.director-room #showEditor .show-editor-row,
+.director-room #plateFields .show-editor-row {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 6px;
 }
-.director-room #showEditor strong {
+.director-room #showEditor strong,
+.director-room #plateFields strong {
 	flex: 1;
 	white-space: nowrap;
 	min-width: 50px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.director-room #directorlayout #showEditor button {
+.director-room #directorlayout #showEditor button,
+.director-room #directorlayout #plateFields button {
 	margin: 0;
 	font-size: 12px;
 	min-height: 30px;
 	padding: 5px 9px;
 }
-.director-room #directorlayout #showEditor .show-editor-row button {
+.director-room #directorlayout #showEditor .show-editor-row button,
+.director-room #directorlayout #plateFields .show-editor-row button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -1351,11 +1402,13 @@
 	font-size: 21px;
 	line-height: 1;
 }
-.director-room #showEditor .show-editor-row svg {
+.director-room #showEditor .show-editor-row svg,
+.director-room #plateFields .show-editor-row svg {
 	width: 17px;
 	height: 17px;
 }
-.director-room #showEditor .show-editor-row button:disabled {
+.director-room #showEditor .show-editor-row button:disabled,
+.director-room #plateFields .show-editor-row button:disabled {
 	opacity: 0.45;
 }
 .director-room #showLook,
@@ -1365,9 +1418,9 @@
 }
 .director-room #showEditor #showLook select,
 .director-room #showEditor #showLook input,
-.director-room #showEditor #showRole,
+.director-room #plateFields #showRole,
 .director-room #showEditor #showTools select,
-.director-room #showEditor #showGraphic input {
+.director-room #plateFields #showGraphic input {
 	box-sizing: border-box;
 	min-width: 0;
 	border: 1px solid var(--dr-control-line);
@@ -1385,7 +1438,7 @@
 	width: 0;
 }
 .director-room #showEditor #showLook #showBase,
-.director-room #showEditor #showGraphic #showColor {
+.director-room #plateFields #showGraphic #showColor {
 	flex: 0 0 32px;
 	width: 32px;
 	padding: 2px;
@@ -1479,7 +1532,8 @@
 	color: var(--dr-soft);
 	font-size: 12px;
 }
-.director-room #showFraming label {
+.director-room #showFraming label,
+.director-room #plateFields label {
 	display: grid;
 	grid-template-columns: minmax(0, 32%) 1fr 38px;
 	align-items: center;
@@ -1493,13 +1547,15 @@
 	height: 17px;
 	color: var(--dr-soft);
 }
-.director-room #showFraming input[type="range"] {
+.director-room #showFraming input[type="range"],
+.director-room #plateFields input[type="range"] {
 	width: 100%;
 	min-width: 0;
 	margin: 0;
 	accent-color: var(--dr-accent);
 }
-.director-room #showFraming output {
+.director-room #showFraming output,
+.director-room #plateFields output {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
@@ -1535,7 +1591,8 @@
 	background-image: var(--show-pattern, none) !important;
 }
 #gridlayout .show-plate,
-.director-room #showStage .show-plate {
+.director-room #showStage .show-plate,
+.director-room #plateSample .show-plate {
 	position: absolute;
 	z-index: 10;
 	bottom: 6%;
@@ -1579,12 +1636,14 @@
 	display: none;
 }
 #gridlayout .plate-light,
-.director-room #showStage .plate-light {
+.director-room #showStage .plate-light,
+.director-room #plateSample .plate-light {
 	background: rgba(250, 251, 253, var(--plate-opacity, 0.97));
 	color: #121a28;
 }
 #gridlayout .plate-minimal,
-.director-room #showStage .plate-minimal {
+.director-room #showStage .plate-minimal,
+.director-room #plateSample .plate-minimal {
 	background: linear-gradient(transparent, rgba(0, 0, 0, var(--plate-opacity, 0.73)));
 	left: 0;
 	bottom: 0;
@@ -1624,14 +1683,14 @@
 	display: none !important;
 }
 .director-room #guestFeeds .director-plate[aria-pressed="true"],
-.director-room #showFraming #showPlateToggle[aria-pressed="true"] {
+.director-room #plateFields #showPlateToggle[aria-pressed="true"] {
 	color: var(--dr-accent);
 	border-color: var(--dr-accent);
 }
-.director-room #showEditor .show-plate-options {
+.director-room #plateFields .show-plate-options {
 	margin-top: 5px;
 }
-.director-room #showEditor .show-plate-options select {
+.director-room #plateFields .show-plate-options select {
 	box-sizing: border-box;
 	flex: 1 1 0;
 	min-width: 0;
@@ -1653,7 +1712,7 @@
 .show-plate > b > i.plate-after {
 	margin-left: 0.32em;
 }
-.director-room #directorlayout #showEditor .show-editor-row #showUpload {
+.director-room #directorlayout #plateFields .show-editor-row #showUpload {
 	flex: 0 0 auto;
 	width: auto;
 	font-size: 12px;
@@ -1715,13 +1774,15 @@
 .director-room #showFraming #showPlateDefaults > label {
 	grid-template-columns: minmax(0, 43%) 1fr 38px;
 }
-.director-room #showStage .show-plate:not(.plate-hidden) {
+.director-room #showStage .show-plate:not(.plate-hidden),
+.director-room #plateSample .show-plate:not(.plate-hidden) {
 	pointer-events: auto;
 	cursor: move;
 	touch-action: none;
 	-webkit-user-select: none;
 }
-.director-room #showStage .show-plate:hover {
+.director-room #showStage .show-plate:hover,
+.director-room #plateSample .show-plate:hover {
 	outline: 1px dashed var(--dr-accent);
 }
 .director-room #showStage .show-plate * {
@@ -1763,7 +1824,7 @@
 .plate-glyph.fa-brands {
 	font-family: PlateBrands;
 }
-.director-room #directorlayout #showEditor #showBadge {
+.director-room #directorlayout #plateFields #showBadge {
 	flex: 1 1 0;
 	min-width: 0;
 	font-size: 12px;
@@ -1778,12 +1839,12 @@
 	border: 1px solid var(--dr-control-line);
 	border-radius: 8px;
 }
-.director-room #showEditor #showIcons #iconSearch {
+.director-room #plateFields #showIcons #iconSearch {
 	min-width: 0;
 	flex: 1;
 	width: 0;
 }
-.director-room #showEditor #showIcons #iconStyle {
+.director-room #plateFields #showIcons #iconStyle {
 	width: 92px;
 	min-width: 0;
 	font-size: 12px;
@@ -1826,8 +1887,8 @@
 	border-width: 0 1.5px 1.5px 0;
 	transform: rotate(45deg);
 }
-.director-room #showEditor #showIcons input,
-.director-room #showEditor #showIcons select {
+.director-room #plateFields #showIcons input,
+.director-room #plateFields #showIcons select {
 	box-sizing: border-box;
 	height: 32px;
 	border: 1px solid var(--dr-control-line);

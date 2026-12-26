@@ -224,6 +224,11 @@ var miscTranslations = {
 	"show-cut": "Cut",
 	"show-move": "Move · 0.4s",
 	"show-slow": "Move · 0.8s",
+	"plate-edit": "Edit lower third",
+	"plate-hidden": "Lower third hidden",
+	"plate-empty": "Enter a display name to preview",
+	"plate-save": "Save",
+	"plate-preview": "Save to preview",
 	"plate-show": "Show lower third",
 	"plate-hide": "Hide lower third",
 	"plate-show-all": "Show all lower thirds",
@@ -59194,6 +59199,18 @@ function setupDirectorCard(card) {
 	identity.appendChild(card.querySelector(".streamID"));
 	identity.appendChild(card.querySelector(".shift"));
 	controls.insertBefore(identity, controls.firstChild);
+	if (parts.show) {
+		var editPlate = document.createElement("button");
+		editPlate.type = "button";
+		editPlate.className = "edit-plate";
+		editPlate.textContent = getTranslation("plate-edit");
+		editPlate.setAttribute("aria-expanded", "false");
+		editPlate.setAttribute("aria-controls", "plateFields");
+		editPlate.onclick = function () {
+			getById("showPlatePanel").editCard(card, editPlate);
+		};
+		identity.after(editPlate);
+	}
 	var close = document.createElement("button");
 	close.type = "button";
 	close.className = "director-close";
@@ -59431,6 +59448,10 @@ function updateDirectorCards() {
 }
 
 function selectDirectorCard(selected) {
+	var panel = getById("showPlatePanel");
+	if (panel.editing && (panel.editing !== selected || !panel.editing.isConnected)) {
+		panel.closeCard();
+	}
 	session.directorSelected = selected || null;
 	document.body.classList.toggle("director-panel-open", !!selected);
 	[].forEach.call(getById("guestFeeds").children, function (card) {
@@ -59685,7 +59706,7 @@ function plateGlyph(value) {
 	return icon;
 }
 
-function setupPlateIcons(badge, stage) {
+function setupPlateIcons(badge, fields) {
 	var panel = getById("showIcons");
 	var search = getById("iconSearch");
 	var style = getById("iconStyle");
@@ -59769,7 +59790,7 @@ function setupPlateIcons(badge, stage) {
 		badge.setAttribute("aria-expanded", "true");
 		actions.textContent = "";
 		option(actions, "none", getTranslation("plate-none"));
-		var graphic = session.showDraft.titles[stage.dataset.selected];
+		var graphic = (fields.sheet || session.showDraft).titles[fields.dataset.selected];
 		if (graphic && graphic.logo) {
 			option(actions, "custom", getTranslation("plate-custom"));
 		}
@@ -59821,10 +59842,115 @@ function setupShowEditor(edit) {
 	var side = getById("showBadgeSide");
 	var enter = getById("showEnter");
 	var exit = getById("showExit");
-	toggle.onclick = function () {
-		setPlateVisibility(stage.dataset.selected, toggle.getAttribute("aria-pressed") !== "true");
+	var panel = getById("showPlatePanel");
+	var fields = getById("plateFields");
+	var sample = getById("plateSample");
+	var actions = getById("plateActions");
+	var sheetSave = getById("plateSave");
+	var sheetCancel = getById("plateCancel");
+	var sheetButton;
+	sheetCancel.textContent = getTranslation("show-cancel");
+
+	function refreshPlate(changed) {
+		if (!fields.sheet) {
+			updateShowLayout();
+			return;
+		}
+		var sid = fields.dataset.selected;
+		var person = showPerson(panel.editing, sid, fields.sheet);
+		var item = buildShowLayout([person], "one", person, fields.sheet)[sid];
+		sample.dataset.sid = sid;
+		sample.title = person.name;
+		sample.appCaption = person.screen ? person.caption : "";
+		sample.hasCaption = !!person.caption;
+		sample.item = item;
+		fillPlateFields(sample, fields.sheet, changed);
+		item.plateHidden = !item.text;
+		sample.dataset.hint = item.text ? "" : getTranslation(toggle.disabled ? "plate-empty" : "plate-hidden");
+		drawShowPlate(sample.firstChild, item, sample.clientWidth, sample.clientHeight);
+	}
+
+	panel.closeCard = function () {
+		if (!panel.editing) {
+			return;
+		}
+		panel.appendChild(fields);
+		sheetButton.setAttribute("aria-expanded", "false");
+		sheetButton = null;
+		sample.replaceChild(document.createElement("div"), sample.firstChild);
+		sample.item = null;
+		delete sample.drag;
+		panel.editing = null;
+		fields.sheet = null;
+		sample.classList.add("hidden");
+		actions.classList.add("hidden");
+		getById("showIcons").classList.add("hidden");
+		badge.setAttribute("aria-expanded", "false");
+		var selected = stage.querySelector('[aria-pressed="true"]');
+		if (session.showDraft && selected) {
+			selectShowTile(selected);
+		}
 	};
-	setupPlateIcons(badge, stage);
+	panel.editCard = function (card, button) {
+		if (panel.editing === card) {
+			panel.closeCard();
+			return;
+		}
+		var sid = card.directorCard.show.dataset.sid;
+		if (!sid) {
+			return;
+		}
+		panel.closeCard();
+		var layout = session.showDraft || session.showLayout;
+		panel.editing = card;
+		sheetButton = button;
+		button.setAttribute("aria-expanded", "true");
+		fields.dataset.selected = sid;
+		// Isolate this card until Save, including when the full preview already has edits.
+		fields.sheet = Object.assign({}, layout);
+		fields.sheet.titles = Object.assign(Object.create(null), layout.titles);
+		if (fields.sheet.titles[sid]) {
+			fields.sheet.titles[sid] = Object.assign({}, fields.sheet.titles[sid]);
+		}
+		button.after(fields);
+		sample.classList.remove("hidden");
+		actions.classList.remove("hidden");
+		sheetSave.textContent = getTranslation(session.showDraft ? "plate-preview" : "plate-save");
+		refreshPlate(true);
+		title.focus({ preventScroll: true });
+	};
+	sheetCancel.onclick = function () {
+		sheetButton.focus();
+		panel.closeCard();
+	};
+	sheetSave.onclick = function () {
+		var sid = fields.dataset.selected;
+		var layout = session.showDraft || session.showLayout;
+		if (panel.editing.isConnected && panel.editing.directorCard.show.dataset.sid === sid) {
+			layout.titles = Object.assign(Object.create(null), layout.titles);
+			if (fields.sheet.titles[sid]) {
+				layout.titles[sid] = fields.sheet.titles[sid];
+			} else {
+				delete layout.titles[sid];
+			}
+		}
+		sheetButton.focus();
+		panel.closeCard();
+		saveShowLayout();
+	};
+	toggle.onclick = function () {
+		var sid = fields.dataset.selected;
+		var visible = toggle.getAttribute("aria-pressed") !== "true";
+		if (fields.sheet) {
+			var graphic = fields.sheet.titles[sid] || {};
+			graphic.visible = visible;
+			fields.sheet.titles[sid] = graphic;
+			refreshPlate();
+		} else {
+			setPlateVisibility(sid, visible);
+		}
+	};
+	setupPlateIcons(badge, fields);
 	[side, enter, exit].forEach(function (select, i) {
 		var label = getTranslation("plate-" + ["position", "enter", "exit"][i]);
 		select.setAttribute("aria-label", label);
@@ -59865,14 +59991,14 @@ function setupShowEditor(edit) {
 			warnUser(getTranslation("plate-invalid"), 4000);
 			return;
 		}
-		var draft = session.showDraft;
-		var sid = stage.dataset.selected;
+		var draft = fields.sheet || session.showDraft;
+		var sid = fields.dataset.selected;
 		var url = URL.createObjectURL(file);
 		var image = new Image();
 		try {
 			image.src = url;
 			await image.decode();
-			if (draft !== session.showDraft || stage.dataset.selected !== sid) {
+			if (draft !== (fields.sheet || session.showDraft) || fields.dataset.selected !== sid) {
 				return;
 			}
 			var canvas = document.createElement("canvas");
@@ -59907,7 +60033,7 @@ function setupShowEditor(edit) {
 				graphic.visible = true;
 			}
 			draft.titles[sid] = graphic;
-			updateShowLayout();
+			refreshPlate();
 		} catch (error) {
 			warnUser(getTranslation("plate-invalid"), 4000);
 		} finally {
@@ -59954,12 +60080,12 @@ function setupShowEditor(edit) {
 	var plateReset = getById("showPlateReset");
 	setDirectorIcon(plateReset, "reset", getTranslation("show-plate-reset"));
 	plateReset.onclick = function () {
-		var graphic = session.showDraft.titles[stage.dataset.selected];
+		var graphic = (fields.sheet || session.showDraft).titles[fields.dataset.selected];
 		if (graphic) {
 			delete graphic.size;
 			delete graphic.x;
 			delete graphic.y;
-			updateShowLayout();
+			refreshPlate();
 		}
 	};
 	var globalOpacity = getById("showGlobalOpacity");
@@ -59977,11 +60103,12 @@ function setupShowEditor(edit) {
 		var key = ["opacity", "size"][i];
 		input.previousElementSibling.textContent = getTranslation(["show-opacity", "show-size"][i]);
 		input.oninput = function () {
-			var sid = stage.dataset.selected;
-			var graphic = session.showDraft.titles[sid] || {};
+			var sid = fields.dataset.selected;
+			var titles = (fields.sheet || session.showDraft).titles;
+			var graphic = titles[sid] || {};
 			graphic[key] = Number(input.value);
-			session.showDraft.titles[sid] = graphic;
-			updateShowLayout();
+			titles[sid] = graphic;
+			refreshPlate();
 		};
 	});
 	color.title = getTranslation("show-color");
@@ -59997,6 +60124,7 @@ function setupShowEditor(edit) {
 	};
 
 	function preview(layout) {
+		panel.closeCard();
 		var draft = JSON.parse(JSON.stringify(layout));
 		draft.frames = Object.assign(Object.create(null), draft.frames);
 		draft.titles = Object.assign(Object.create(null), draft.titles);
@@ -60063,8 +60191,9 @@ function setupShowEditor(edit) {
 		}
 	};
 	badge.onchange = side.onchange = enter.onchange = exit.onchange = title.oninput = role.oninput = color.oninput = function () {
-		var sid = stage.dataset.selected;
-		var graphic = session.showDraft.titles[sid] || {};
+		var sid = fields.dataset.selected;
+		var titles = (fields.sheet || session.showDraft).titles;
+		var graphic = titles[sid] || {};
 		graphic.text = title.value.trim();
 		graphic.role = role.value.trim();
 		graphic.color = color.value;
@@ -60072,14 +60201,15 @@ function setupShowEditor(edit) {
 		graphic.side = side.value;
 		graphic.enter = enter.value;
 		graphic.exit = exit.value;
-		session.showDraft.titles[sid] = graphic;
-		updateShowLayout();
+		titles[sid] = graphic;
+		refreshPlate();
 	};
 	clear.onclick = function () {
-		delete session.showDraft.titles[stage.dataset.selected];
+		var draft = fields.sheet || session.showDraft;
+		delete draft.titles[fields.dataset.selected];
 		title.value = "";
 		role.value = "";
-		updateShowLayout();
+		refreshPlate();
 		title.focus();
 	};
 	var inputs = getById("showCameraPanel").querySelectorAll("input");
@@ -60102,6 +60232,7 @@ function setupShowEditor(edit) {
 	});
 
 	function finish(commit) {
+		panel.closeCard();
 		if (!session.showDraft) {
 			return;
 		}
@@ -60223,19 +60354,30 @@ function setupShowEditor(edit) {
 
 	function savePlatePosition(tile, x, y) {
 		var sid = tile.dataset.sid;
-		var graphic = session.showDraft.titles[sid] || {};
+		var draft = tile === sample ? fields.sheet : session.showDraft;
+		var graphic = draft.titles[sid] || {};
 		graphic.x = Math.max(0, Math.min(100, Math.round(x)));
 		graphic.y = Math.max(0, Math.min(100, Math.round(y)));
-		session.showDraft.titles[sid] = graphic;
-		updateShowLayout();
+		draft.titles[sid] = graphic;
+		if (tile === sample) {
+			refreshPlate();
+		} else {
+			updateShowLayout();
+		}
 	}
 
-	stage.onpointerdown = function (event) {
-		var tile = event.target.closest("button");
+	sample.onpointerdown = stage.onpointerdown = function (event) {
+		var tile = this === sample ? sample : event.target.closest("button");
 		if (!tile || !event.isPrimary || event.button !== 0) {
 			return;
 		}
-		selectShowTile(tile);
+		if (tile === sample) {
+			if (!event.target.closest(".show-plate") || !tile.item.text) {
+				return;
+			}
+		} else {
+			selectShowTile(tile);
+		}
 		tile.setPointerCapture(event.pointerId);
 		tile.classList.add("show-dragging");
 		if (event.target.closest(".show-plate") && tile.item.text) {
@@ -60250,8 +60392,8 @@ function setupShowEditor(edit) {
 		}
 		tile.drag = { left: event.clientX, top: event.clientY, x: Number(inputs[1].value), y: Number(inputs[2].value), zoom: Number(inputs[0].value) };
 	};
-	stage.onpointermove = function (event) {
-		var tile = event.target.closest("button");
+	sample.onpointermove = stage.onpointermove = function (event) {
+		var tile = this === sample ? sample : event.target.closest("button");
 		if (!tile || !tile.drag || !tile.hasPointerCapture(event.pointerId)) {
 			return;
 		}
@@ -60292,8 +60434,8 @@ function setupShowEditor(edit) {
 			button.classList.toggle("show-target", button === target && button !== tile);
 		});
 	};
-	stage.onpointerup = function (event) {
-		var tile = event.target.closest("button");
+	sample.onpointerup = stage.onpointerup = function (event) {
+		var tile = this === sample ? sample : event.target.closest("button");
 		if (tile && tile.hasPointerCapture(event.pointerId)) {
 			if (tile.drag && tile.drag.plate) {
 				if (tile.drag.bounds) {
@@ -60309,16 +60451,18 @@ function setupShowEditor(edit) {
 			}
 		}
 	};
-	stage.onlostpointercapture = function (event) {
-		var tile = event.target.closest("button");
+	sample.onlostpointercapture = stage.onlostpointercapture = function (event) {
+		var tile = this === sample ? sample : event.target.closest("button");
 		if (tile && tile.drag) {
-			if (tile.drag.plate && stage.contains(tile)) {
+			if (tile.drag.plate && (tile === sample || stage.contains(tile))) {
 				positionShowPlate(tile.drag.plate, tile.item.plateX, tile.item.plateY);
 			}
 			delete tile.drag;
 			tile.classList.remove("show-dragging");
-			applyShowFrame(tile.firstChild, tile.item);
-			selectShowTile(tile);
+			if (tile !== sample) {
+				applyShowFrame(tile.firstChild, tile.item);
+				selectShowTile(tile);
+			}
 		}
 		var target = stage.querySelector(".show-target");
 		if (target) {
@@ -60356,16 +60500,9 @@ function setupShowEditor(edit) {
 	};
 }
 
-function selectShowTile(tile) {
-	var stage = getById("showStage");
-	var changed = stage.dataset.selected !== tile.dataset.sid;
-	stage.dataset.selected = tile.dataset.sid;
-	[].forEach.call(stage.children, function (button) {
-		button.setAttribute("aria-pressed", button === tile);
-	});
+function fillPlateFields(tile, draft, changed) {
 	getById("showSelected").textContent = tile.title;
-	setDirectorIcon(getById("showFit"), tile.item.c ? "fit" : "fill", getTranslation(tile.item.c ? "show-fit" : "show-fill"));
-	var graphic = session.showDraft.titles[tile.dataset.sid];
+	var graphic = draft.titles[tile.dataset.sid];
 	var title = getById("showTitle");
 	title.placeholder = tile.appCaption || getTranslation("show-title");
 	if (changed || document.activeElement !== title) {
@@ -60375,10 +60512,9 @@ function selectShowTile(tile) {
 	if (changed || document.activeElement !== role) {
 		role.value = graphic && graphic.role || "";
 	}
-	getById("showCameraLabel").textContent = tile.title;
 	var globalOpacity = getById("showGlobalOpacity");
-	var defaultOpacity = session.showDraft.plate === "minimal" ? 73 : 97;
-	globalOpacity.value = Number.isFinite(session.showDraft.plateOpacity) ? session.showDraft.plateOpacity : defaultOpacity;
+	var defaultOpacity = draft.plate === "minimal" ? 73 : 97;
+	globalOpacity.value = Number.isFinite(draft.plateOpacity) ? draft.plateOpacity : defaultOpacity;
 	globalOpacity.nextElementSibling.textContent = globalOpacity.value + "%";
 	var defaults = [globalOpacity.value, 100];
 	["showOpacity", "showSize"].forEach(function (id, i) {
@@ -60409,6 +60545,22 @@ function selectShowTile(tile) {
 	toggle.disabled = !tile.hasCaption && !(graphic && (graphic.text || graphic.role));
 	updatePlateButton(toggle, !!tile.item.text);
 	getById("showClear").disabled = !graphic;
+}
+
+function selectShowTile(tile) {
+	var stage = getById("showStage");
+	var changed = stage.dataset.selected !== tile.dataset.sid;
+	stage.dataset.selected = tile.dataset.sid;
+	[].forEach.call(stage.children, function (button) {
+		button.setAttribute("aria-pressed", button === tile);
+	});
+	var fields = getById("plateFields");
+	if (!fields.sheet) {
+		fields.dataset.selected = tile.dataset.sid;
+		fillPlateFields(tile, session.showDraft, changed);
+	}
+	getById("showCameraLabel").textContent = tile.title;
+	setDirectorIcon(getById("showFit"), tile.item.c ? "fit" : "fill", getTranslation(tile.item.c ? "show-fit" : "show-fill"));
 	var frame = tile.item.framing || { zoom: 100, x: 50, y: 50 };
 	var values = [frame.zoom, frame.x, frame.y];
 	getById("showCameraPanel").querySelectorAll("input").forEach(function (input, i) {
@@ -60626,6 +60778,29 @@ function saveShowLayout() {
 	updateShowLayout();
 }
 
+function showPerson(card, sid, choice) {
+	var video = card.querySelector("video");
+	var solo = card.querySelector('[data-action-type="solo-video"]');
+	var screen = isDirectorApp(card, sid);
+	var name = card.directorCard.sourceName;
+	var caption = card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? name : "";
+	if (screen) {
+		// Keep director-only labels like “Your screen” off the output.
+		var appName = directorAppName(choice, sid);
+		name = appName || name;
+		caption = appName || getTranslation("guest-view-shared-screen");
+	}
+	return {
+		sid: sid,
+		name: name,
+		caption: caption,
+		director: card.id === "container_director",
+		screen: screen,
+		upright: !!(video && video.videoHeight > video.videoWidth),
+		solo: !!(solo && solo.classList.contains("pressed"))
+	};
+}
+
 function getShowPeople(choice) {
 	var seen = new Set();
 	var people = [];
@@ -60639,26 +60814,7 @@ function getShowPeople(choice) {
 			return;
 		}
 		seen.add(sid);
-		var video = card.querySelector("video");
-		var solo = card.querySelector('[data-action-type="solo-video"]');
-		var screen = isDirectorApp(card, sid);
-		var name = card.directorCard.sourceName;
-		var caption = card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? name : "";
-		if (screen) {
-			// Keep director-only labels like “Your screen” off the output.
-			var appName = directorAppName(choice, sid);
-			name = appName || name;
-			caption = appName || getTranslation("guest-view-shared-screen");
-		}
-		people.push({
-			sid: sid,
-			name: name,
-			caption: caption,
-			director: card.id === "container_director",
-			screen: screen,
-			upright: !!(video && video.videoHeight > video.videoWidth),
-			solo: !!(solo && solo.classList.contains("pressed"))
-		});
+		people.push(showPerson(card, sid, choice));
 	});
 	if (choice.order) {
 		people.sort(function (a, b) {
