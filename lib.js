@@ -58972,7 +58972,7 @@ function updateDirectorSpeakers() {
 	// Scene 0 shows every guest without asking, so "backstage" would not be true for its viewers.
 	var autoAdd = false;
 	for (var viewer in session.pcs) {
-		if (session.pcs[viewer].scene === "0" && session.pcs[viewer].connectionState === "connected") {
+		if (session.pcs[viewer].scene === "0" && session.pcs[viewer].solo !== true && session.pcs[viewer].connectionState === "connected") {
 			autoAdd = true;
 		}
 	}
