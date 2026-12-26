@@ -276,8 +276,8 @@ var miscTranslations = {
 	"show-fit": "Fit",
 	"show-fill": "Fill",
 	"show-empty": "Put a guest on the show to preview the layout.",
-	"show-swap": "Scroll to zoom. Drag within a tile to pan, or onto another guest to swap. Arrow keys also swap guests.",
-	"show-select": "Scroll to zoom and drag to pan. Choose Fill to enable framing.",
+	"show-swap": "Drag a lower third to move it. Shift + arrows nudges it. Drag video to pan or swap guests.",
+	"show-select": "Drag a lower third to move it. Shift + arrows nudges it. Scroll on video to zoom.",
 	"director-layout": "Show layout",
 	"director-layout-grid": "Grid",
 	"director-layout-mosaic": "Mosaic — fill every row",
@@ -59296,26 +59296,31 @@ function updatePlateButton(button, visible) {
 	setDirectorIcon(button, visible ? "plateOff" : "plateOn", getTranslation(visible ? "plate-hide" : "plate-show"));
 }
 
+function positionShowPlate(label, x, y) {
+	// Anchor the same point on the plate and the safe area so long names stay inside the tile.
+	x = Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : 0;
+	y = Number.isFinite(y) ? Math.max(0, Math.min(100, y)) : 100;
+	var positioned = x !== 0 || y !== 100;
+	label.style.left = positioned ? 4 + x * 0.92 + "%" : "";
+	label.style.top = positioned ? 6 + y * 0.88 + "%" : "";
+	label.style.bottom = positioned ? "auto" : "";
+	label.style.width = positioned ? "max-content" : "";
+	label.style.maxWidth = positioned ? "92%" : "";
+	label.style.transform = positioned ? "translate(" + -x + "%," + -y + "%)" : "";
+}
+
 function drawShowPlate(label, item, width, height) {
 	var visible = !item.plateHidden;
 	if (visible && !label.classList.contains("show-plate")) {
 		label.style.cssText = "";
 	}
-	// Anchor the same point on the plate and the safe area so long names stay inside the tile.
 	if (visible) {
-		var x = Number.isFinite(item.plateX) ? Math.max(0, Math.min(100, item.plateX)) : 0;
-		var y = Number.isFinite(item.plateY) ? Math.max(0, Math.min(100, item.plateY)) : 100;
-		var positioned = x !== 0 || y !== 100;
-		label.style.left = positioned ? 4 + x * 0.92 + "%" : "";
-		label.style.top = positioned ? 6 + y * 0.88 + "%" : "";
-		label.style.bottom = positioned ? "auto" : "";
-		label.style.width = positioned ? "max-content" : "";
-		label.style.maxWidth = positioned ? "92%" : "";
-		label.style.transform = positioned ? "translate(" + -x + "%," + -y + "%)" : "";
+		positionShowPlate(label, item.plateX, item.plateY);
 	}
 	var changed = label.plateVisible !== visible;
 	var animate = changed && (visible || label.plateVisible);
 	label.plateVisible = visible;
+	label.classList.toggle("plate-hidden", !visible);
 	if (changed) {
 		if (label.plateMotion) {
 			label.plateMotion.cancel();
@@ -59593,10 +59598,10 @@ function setupShowEditor(edit) {
 		});
 		updateShowLayout();
 	};
-	["showOpacity", "showSize", "showLeft", "showTop"].forEach(function (id, i) {
+	["showOpacity", "showSize"].forEach(function (id, i) {
 		var input = getById(id);
-		var key = ["opacity", "size", "x", "y"][i];
-		input.previousElementSibling.textContent = getTranslation(["show-opacity", "show-size", "show-horizontal", "show-vertical"][i]);
+		var key = ["opacity", "size"][i];
+		input.previousElementSibling.textContent = getTranslation(["show-opacity", "show-size"][i]);
 		input.oninput = function () {
 			var sid = stage.dataset.selected;
 			var graphic = session.showDraft.titles[sid] || {};
@@ -59835,6 +59840,15 @@ function setupShowEditor(edit) {
 		selectShowTile(tile);
 	}, { passive: false });
 
+	function savePlatePosition(tile, x, y) {
+		var sid = tile.dataset.sid;
+		var graphic = session.showDraft.titles[sid] || {};
+		graphic.x = Math.max(0, Math.min(100, Math.round(x)));
+		graphic.y = Math.max(0, Math.min(100, Math.round(y)));
+		session.showDraft.titles[sid] = graphic;
+		updateShowLayout();
+	}
+
 	stage.onpointerdown = function (event) {
 		var tile = event.target.closest("button");
 		if (!tile || !event.isPrimary || event.button !== 0) {
@@ -59843,6 +59857,16 @@ function setupShowEditor(edit) {
 		selectShowTile(tile);
 		tile.setPointerCapture(event.pointerId);
 		tile.classList.add("show-dragging");
+		if (event.target.closest(".show-plate") && tile.item.text) {
+			event.preventDefault();
+			tile.focus({ preventScroll: true });
+			var plate = tile.lastChild;
+			if (plate.plateMotion) {
+				plate.plateMotion.cancel();
+			}
+			tile.drag = { plate: plate, left: event.clientX, top: event.clientY };
+			return;
+		}
 		tile.drag = { left: event.clientX, top: event.clientY, x: Number(inputs[1].value), y: Number(inputs[2].value), zoom: Number(inputs[0].value) };
 	};
 	stage.onpointermove = function (event) {
@@ -59850,9 +59874,25 @@ function setupShowEditor(edit) {
 		if (!tile || !tile.drag || !tile.hasPointerCapture(event.pointerId)) {
 			return;
 		}
+		var drag = tile.drag;
+		if (drag.plate) {
+			if (!drag.bounds) {
+				// The full-width Headline becomes a movable nameplate when positioned.
+				positionShowPlate(drag.plate, 50, 50);
+				drag.bounds = drag.plate.getBoundingClientRect();
+			}
+			var rect = tile.getBoundingClientRect();
+			var travelX = rect.width * 0.92 - drag.bounds.width;
+			var travelY = rect.height * 0.88 - drag.bounds.height;
+			var startX = tile.item.plateX || 0;
+			var startY = Number.isFinite(tile.item.plateY) ? tile.item.plateY : 100;
+			drag.x = travelX > 1 ? startX + 100 * (event.clientX - drag.left) / travelX : startX;
+			drag.y = travelY > 1 ? startY + 100 * (event.clientY - drag.top) / travelY : startY;
+			positionShowPlate(drag.plate, drag.x, drag.y);
+			return;
+		}
 		var hit = document.elementFromPoint(event.clientX, event.clientY);
 		var target = hit && hit.closest("button");
-		var drag = tile.drag;
 		if (tile.item.c && target === tile) {
 			var extra = overflow(tile, drag.zoom);
 			if (extra.x > 0.5) {
@@ -59874,6 +59914,12 @@ function setupShowEditor(edit) {
 	stage.onpointerup = function (event) {
 		var tile = event.target.closest("button");
 		if (tile && tile.hasPointerCapture(event.pointerId)) {
+			if (tile.drag && tile.drag.plate) {
+				if (tile.drag.bounds) {
+					savePlatePosition(tile, tile.drag.x, tile.drag.y);
+				}
+				return;
+			}
 			var hit = document.elementFromPoint(event.clientX, event.clientY);
 			if (hit && tile.contains(hit) && tile.drag && (tile.drag.x !== Number(inputs[1].value) || tile.drag.y !== Number(inputs[2].value))) {
 				inputs[1].oninput();
@@ -59885,6 +59931,9 @@ function setupShowEditor(edit) {
 	stage.onlostpointercapture = function (event) {
 		var tile = event.target.closest("button");
 		if (tile && tile.drag) {
+			if (tile.drag.plate && stage.contains(tile)) {
+				positionShowPlate(tile.drag.plate, tile.item.plateX, tile.item.plateY);
+			}
 			delete tile.drag;
 			tile.classList.remove("show-dragging");
 			applyShowFrame(tile.firstChild, tile.item);
@@ -59906,6 +59955,21 @@ function setupShowEditor(edit) {
 		if (tile && ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].indexOf(event.key) !== -1) {
 			event.preventDefault();
 			var back = event.key === "ArrowLeft" || event.key === "ArrowUp";
+			if (event.shiftKey) {
+				if (tile.item.text) {
+					selectShowTile(tile);
+					var x = tile.item.plateX || 0;
+					var y = Number.isFinite(tile.item.plateY) ? tile.item.plateY : 100;
+					var step = back ? -1 : 1;
+					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+						x += step;
+					} else {
+						y += step;
+					}
+					savePlatePosition(tile, x, y);
+				}
+				return;
+			}
 			swap(tile, back ? tile.previousElementSibling : tile.nextElementSibling);
 		}
 	};
@@ -59934,10 +59998,10 @@ function selectShowTile(tile) {
 	var defaultOpacity = session.showDraft.plate === "minimal" ? 73 : 97;
 	globalOpacity.value = Number.isFinite(session.showDraft.plateOpacity) ? session.showDraft.plateOpacity : defaultOpacity;
 	globalOpacity.nextElementSibling.textContent = globalOpacity.value + "%";
-	var defaults = [globalOpacity.value, 100, 0, 100];
-	["showOpacity", "showSize", "showLeft", "showTop"].forEach(function (id, i) {
+	var defaults = [globalOpacity.value, 100];
+	["showOpacity", "showSize"].forEach(function (id, i) {
 		var input = getById(id);
-		var key = ["opacity", "size", "x", "y"][i];
+		var key = ["opacity", "size"][i];
 		input.value = graphic && Number.isFinite(graphic[key]) ? graphic[key] : defaults[i];
 		input.nextElementSibling.textContent = input.value + "%";
 	});
@@ -59999,6 +60063,11 @@ function drawShowPreview(people, layout) {
 		canvas.style.objectFit = item.c ? "cover" : "contain";
 		applyShowFrame(canvas, item);
 		tile.appendChild(canvas);
+		if (item.y < 6 && item.w > 50) {
+			stage.prepend(tile);
+		} else {
+			stage.appendChild(tile);
+		}
 		var label = document.createElement("div");
 		if (item.text || item.plateHidden) {
 			label = plates.get(person.sid) || label;
@@ -60010,11 +60079,6 @@ function drawShowPreview(people, layout) {
 		tile.appendChild(label);
 		if (person.sid === stage.dataset.selected) {
 			selected = tile;
-		}
-		if (item.y < 6 && item.w > 50) {
-			stage.prepend(tile);
-		} else {
-			stage.appendChild(tile);
 		}
 	});
 	getById("showApply").disabled = !stage.firstChild;

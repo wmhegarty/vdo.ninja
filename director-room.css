@@ -1622,3 +1622,15 @@
 .director-room #showFraming #showPlateDefaults > label {
 	grid-template-columns: minmax(0, 43%) 1fr 38px;
 }
+.director-room #showStage .show-plate:not(.plate-hidden) {
+	pointer-events: auto;
+	cursor: move;
+	touch-action: none;
+	-webkit-user-select: none;
+}
+.director-room #showStage .show-plate:hover {
+	outline: 1px dashed var(--dr-accent);
+}
+.director-room #showStage .show-plate * {
+	pointer-events: none;
+}
