@@ -155,7 +155,6 @@
 	background: var(--brand-selected) !important;
 	color: var(--dr-text);
 }
-.director-room #directorTop #directorInvite,
 .director-room #directorlayout .joinApproveBtn {
 	border-color: var(--dr-accent);
 	background: var(--dr-accent);
@@ -424,9 +423,9 @@
 	padding: 5px 12px;
 }
 .director-room #directorlayout #directorShowLayout button[aria-pressed="true"] {
-	border-color: var(--dr-text);
-	background: var(--dr-text);
-	color: var(--dr-bg);
+	border-color: var(--dr-accent);
+	background: var(--dr-accent);
+	color: var(--brand-on-accent);
 }
 .director-room #directorShowLayout [data-layout="names"] {
 	margin-left: 14px;
@@ -1299,7 +1298,7 @@
 	object-position: var(--show-x) var(--show-y) !important;
 }
 .director-room #directorlayout #showEdit {
-	margin-left: auto;
+	flex: 0 0 100%;
 	white-space: nowrap;
 }
 .director-room #directorlayout #showEdit[aria-expanded="true"] {
