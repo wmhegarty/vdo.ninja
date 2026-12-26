@@ -50,7 +50,7 @@
 		<meta name="theme-color" content="#0f131d" />
 		<link rel="stylesheet" href="./main.css?ver=4085" />
 		<link rel="stylesheet" href="./guest-join.css?ver=10" />
-		<link rel="stylesheet" href="./director-room.css?ver=32" />
+		<link rel="stylesheet" href="./director-room.css?ver=33" />
 		<link rel="stylesheet" href="./brand/brand.css" />
 		<script type="text/javascript" src="./brand/brand.js"></script>
 		<script type="text/javascript" src="./site-brand.js?ver=2"></script>
@@ -258,8 +258,18 @@
 					<div class="show-editor-row show-plate-options">
 						<input type="file" id="showLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 						<button type="button" id="showUpload"></button>
-						<select id="showBadge"></select>
+						<button type="button" id="showBadge" aria-controls="showIcons" aria-expanded="false"></button>
 						<select id="showBadgeSide"></select>
+					</div>
+					<div id="showIcons" class="hidden">
+						<div class="show-editor-row">
+							<input type="search" id="iconSearch" autocomplete="off">
+							<select id="iconStyle"></select>
+							<button type="button" id="iconClose"></button>
+						</div>
+						<div id="iconActions"></div>
+						<div id="iconGrid"></div>
+						<div id="iconPages"><button type="button">‹</button><span aria-live="polite"></span><button type="button">›</button></div>
 					</div>
 					<div class="show-editor-row show-plate-options">
 						<select id="showEnter"></select>
@@ -3774,7 +3784,7 @@
 		</script>
 		
 		<script src="./meshcast.js?ver=1"></script>
-		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14341" onerror="retryStartupOnBackup()"></script>
+		<script type="text/javascript" crossorigin="anonymous" id="lib-js" src="./lib.js?ver=14342" onerror="retryStartupOnBackup()"></script>
 		<script type="text/javascript" crossorigin="anonymous" id="main-js" src="./main.js?ver=1134" onerror="retryStartupOnBackup()"></script>
 		<script>
 			// Wait for the DOM, not for optional downloads or the window load event.

@@ -140,12 +140,6 @@
 .director-room #directorTop:has(#directorShareApp[data-native-dock]) #directorShowLink {
 	display: none;
 }
-.director-room #directorTop #directorShareApp.sharing svg {
-	fill: #ed403b;
-	fill-rule: evenodd;
-	stroke: #ff928e;
-	stroke-width: 1.5;
-}
 .director-room #directorTop button:hover,
 .director-room #directorlayout button:hover {
 	border-color: var(--dr-control-line);
@@ -1737,4 +1731,103 @@
 	.director-room:has(#directorShareApp[data-native-dock]) #directorSections {
 		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 	}
+}
+
+/* Font Awesome Free 7.3.1, locally hosted under the SIL Open Font License. */
+@font-face {
+	font-family: PlateSolid;
+	src: url("./thirdparty/fontawesome/7.3.1/fa-solid-900.woff2") format("woff2");
+}
+@font-face {
+	font-family: PlateRegular;
+	src: url("./thirdparty/fontawesome/7.3.1/fa-regular-400.woff2") format("woff2");
+}
+@font-face {
+	font-family: PlateBrands;
+	src: url("./thirdparty/fontawesome/7.3.1/fa-brands-400.woff2") format("woff2");
+}
+.plate-glyph {
+	display: inline-block;
+	font: normal 1em/1 PlateSolid;
+	text-transform: none;
+	letter-spacing: normal;
+}
+.plate-glyph.fa-regular {
+	font-family: PlateRegular;
+}
+.plate-glyph.fa-brands {
+	font-family: PlateBrands;
+}
+.director-room #directorlayout #showEditor #showBadge {
+	flex: 1 1 0;
+	min-width: 0;
+	font-size: 12px;
+}
+.director-room #showBadge .plate-glyph {
+	font-size: 18px;
+}
+.director-room #showIcons {
+	padding: 8px;
+	margin: 6px 0;
+	background: var(--dr-bg);
+	border: 1px solid var(--dr-control-line);
+	border-radius: 8px;
+}
+.director-room #showEditor #showIcons #iconSearch {
+	min-width: 0;
+	flex: 1;
+	width: 0;
+}
+.director-room #showEditor #showIcons #iconStyle {
+	width: 92px;
+	min-width: 0;
+	font-size: 12px;
+}
+.director-room #iconGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+	gap: 4px;
+	max-height: 210px;
+	overflow-y: auto;
+}
+.director-room #directorlayout #showIcons #iconGrid button {
+	padding: 0;
+	height: 36px;
+	font-size: 18px;
+}
+.director-room #directorlayout #showIcons button[aria-pressed="true"],
+.director-room #directorlayout #showBadge[aria-expanded="true"] {
+	border-color: var(--dr-accent);
+	color: var(--dr-accent-light);
+}
+.director-room #iconActions,
+.director-room #iconPages {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0;
+	font-size: 12px;
+}
+.director-room #iconPages {
+	justify-content: space-between;
+	margin-bottom: 0;
+}
+.director-room #showBadge::after {
+	content: "";
+	width: 5px;
+	height: 5px;
+	margin: -3px 0 0 7px;
+	border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(45deg);
+}
+.director-room #showEditor #showIcons input,
+.director-room #showEditor #showIcons select {
+	box-sizing: border-box;
+	height: 32px;
+	border: 1px solid var(--dr-control-line);
+	border-radius: 7px;
+	background: var(--dr-raised);
+	color: var(--dr-text);
+	padding: 3px 6px;
 }

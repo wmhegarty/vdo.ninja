@@ -232,6 +232,15 @@ var miscTranslations = {
 	"plate-custom": "My logo",
 	"plate-invalid": "Choose a valid PNG, JPEG, WebP or SVG up to 5 MB.",
 	"plate-limit": "These logos are too large for the show feed. Try a simpler image.",
+	"plate-search": "Search icons",
+	"plate-all": "All styles",
+	"plate-solid": "Solid",
+	"plate-regular": "Regular",
+	"plate-brands": "Brands",
+	"plate-previous": "Previous icons",
+	"plate-next": "Next icons",
+	"plate-no-match": "No matching icons",
+	"plate-load-error": "Could not load icons. Reopen to retry.",
 	"plate-icon": "Name icon",
 	"plate-position": "Icon position",
 	"plate-none": "No icon",
@@ -58782,7 +58791,6 @@ function updateGuestSpeakers() {
 var directorIcons = {
 	envelope: "M2 5h20v14H2z M2 6l10 8L22 6",
 	app: "M2 4h20v16H2z M2 9h20 M5 6.5h.1 M8 6.5h.1",
-	stopApp: "M8 2h8l6 6v8l-6 6H8l-6-6V8z M9 9h6v6H9z",
 	plateOn: "M2 5h20v14H2z M5 15h8 M17 10v6 M14 13h6",
 	plateOff: "M2 5h20v14H2z M5 15h7 M15 13h5",
 	zoom: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M7 10h6 M10 7v6",
@@ -58866,9 +58874,14 @@ function setupDirectorPanels() {
 function labelDirectorShare(button) {
 	var active = !!button.capture;
 	var label = active ? "director-stop-app" : button.dataset.nativeDock ? "director-share-native" : "director-share-window";
-	setDirectorIcon(button, active ? "stopApp" : "app", getTranslation(label));
+	if (active) {
+		button.title = getTranslation(label);
+		button.setAttribute("aria-label", button.title);
+		button.innerHTML = '<img width="26" height="26" alt="" src="./thirdparty/fontawesome/7.3.1/stop.svg">';
+	} else {
+		setDirectorIcon(button, "app", getTranslation(label));
+	}
 	button.appendChild(document.createTextNode(getTranslation(active ? "director-app-short" : "director-share-short")));
-	button.classList.toggle("sharing", active);
 }
 
 // The Mac dock supplies window frames and planar stereo PCM for this document only.
@@ -59546,7 +59559,7 @@ function drawShowPlate(label, item, width, height) {
 	var name = label.firstChild;
 	var image = name.querySelector("img");
 	name.textContent = item.text;
-	var icon;
+	var icon = plateGlyph(item.badge);
 	if (item.badge === "custom" && typeof item.logo === "string" && item.logo.length <= 6000 && /^data:image\/(png|webp);base64,[a-zA-Z0-9+/]+=*$/.test(item.logo)) {
 		icon = document.createElement("i");
 		if (!image || image.src !== item.logo) {
@@ -59597,6 +59610,129 @@ function applyShowFrame(media, item) {
 	media.classList.add("show-framed");
 }
 
+function plateGlyph(value) {
+	var match = typeof value === "string" && /^(solid|regular|brands)-([0-9a-f]{2,5})$/.exec(value);
+	if (!match) {
+		return null;
+	}
+	var icon = document.createElement("i");
+	var glyph = document.createElement("span");
+	glyph.className = "plate-glyph fa-" + match[1];
+	glyph.setAttribute("aria-hidden", "true");
+	glyph.textContent = String.fromCodePoint(parseInt(match[2], 16));
+	icon.appendChild(glyph);
+	return icon;
+}
+
+function setupPlateIcons(badge, stage) {
+	var panel = getById("showIcons");
+	var search = getById("iconSearch");
+	var style = getById("iconStyle");
+	var grid = getById("iconGrid");
+	var actions = getById("iconActions");
+	var pages = getById("iconPages");
+	var close = getById("iconClose");
+	var icons;
+	var offset = 0;
+	var limit = 48;
+	search.placeholder = getTranslation("plate-search");
+	search.setAttribute("aria-label", search.placeholder);
+	["all", "solid", "regular", "brands"].forEach(function (name) {
+		style.add(new Option(getTranslation("plate-" + name), name));
+	});
+	style.setAttribute("aria-label", getTranslation("plate-all"));
+	setDirectorIcon(close, "close", getTranslation("director-close"));
+	pages.firstChild.setAttribute("aria-label", getTranslation("plate-previous"));
+	pages.lastChild.setAttribute("aria-label", getTranslation("plate-next"));
+
+	function option(parent, value, label) {
+		var button = document.createElement("button");
+		button.type = "button";
+		button.title = label;
+		button.setAttribute("aria-label", label);
+		button.setAttribute("aria-pressed", badge.value === value);
+		button.appendChild(plateGlyph(value) || document.createTextNode(label));
+		button.onclick = function () {
+			badge.value = value;
+			close.click();
+			badge.onchange();
+		};
+		parent.appendChild(button);
+	}
+
+	function draw() {
+		if (!icons) {
+			return;
+		}
+		var query = search.value.trim().toLowerCase().split(/\s+/);
+		var results = icons.filter(function (entry) {
+			if (style.value !== "all" && entry[0].indexOf(style.value + "-") !== 0) {
+				return false;
+			}
+			var text = entry[1].toLowerCase() + " " + entry[2];
+			return query.every(function (word) { return text.indexOf(word) !== -1; });
+		});
+		grid.textContent = "";
+		grid.scrollTop = 0;
+		results.slice(offset, offset + limit).forEach(function (entry) {
+			option(grid, entry[0], entry[1] + " · " + getTranslation("plate-" + entry[0].split("-")[0]));
+		});
+		pages.firstChild.disabled = !offset;
+		pages.lastChild.disabled = offset + limit >= results.length;
+		pages.children[1].textContent = results.length ? (offset + 1) + "–" + Math.min(offset + limit, results.length) + " / " + results.length : getTranslation("plate-no-match");
+	}
+	search.oninput = style.onchange = function () {
+		offset = 0;
+		draw();
+	};
+	pages.firstChild.onclick = function () { offset -= limit; draw(); };
+	pages.lastChild.onclick = function () { offset += limit; draw(); };
+	close.onclick = function () {
+		panel.classList.add("hidden");
+		badge.setAttribute("aria-expanded", "false");
+		badge.focus();
+	};
+	window.addEventListener("keydown", function (event) {
+		if (event.key === "Escape" && !event.isComposing && panel.getClientRects().length) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			close.click();
+		}
+	}, true);
+	badge.onclick = function () {
+		if (!panel.classList.contains("hidden")) {
+			close.click();
+			return;
+		}
+		panel.classList.remove("hidden");
+		badge.setAttribute("aria-expanded", "true");
+		actions.textContent = "";
+		option(actions, "none", getTranslation("plate-none"));
+		var graphic = session.showDraft.titles[stage.dataset.selected];
+		if (graphic && graphic.logo) {
+			option(actions, "custom", getTranslation("plate-custom"));
+		}
+		search.value = "";
+		style.value = "all";
+		offset = 0;
+		search.focus();
+		if (icons) {
+			draw();
+			return;
+		}
+		pages.firstChild.disabled = pages.lastChild.disabled = true;
+		pages.children[1].textContent = "…";
+		fetch("./thirdparty/fontawesome/7.3.1/icons.json").then(function (response) {
+			return response.json();
+		}).then(function (catalog) {
+			icons = catalog;
+			draw();
+		}).catch(function () {
+			pages.children[1].textContent = getTranslation("plate-load-error");
+		});
+	};
+}
+
 function setupShowEditor(edit) {
 	var editor = getById("showEditor");
 	var stage = getById("showStage");
@@ -59627,18 +59763,17 @@ function setupShowEditor(edit) {
 	toggle.onclick = function () {
 		setPlateVisibility(stage.dataset.selected, toggle.getAttribute("aria-pressed") !== "true");
 	};
-	[badge, side, enter, exit].forEach(function (select, i) {
-		var label = getTranslation("plate-" + ["icon", "position", "enter", "exit"][i]);
+	setupPlateIcons(badge, stage);
+	[side, enter, exit].forEach(function (select, i) {
+		var label = getTranslation("plate-" + ["position", "enter", "exit"][i]);
 		select.setAttribute("aria-label", label);
 		select.title = label;
 		var options = ["fade", "slide", "rise", "wipe", "cut"];
-		if (select === badge) {
-			options = ["none", "mic", "star", "music", "check", "camera", "heart"];
-		} else if (select === side) {
+		if (select === side) {
 			options = ["before", "after"];
 		}
 		options.forEach(function (value) {
-			select.add(new Option((i > 1 ? label + " · " : "") + getTranslation("plate-" + value), value));
+			select.add(new Option((i > 0 ? label + " · " : "") + getTranslation("plate-" + value), value));
 		});
 	});
 	var upload = getById("showUpload");
@@ -59912,6 +60047,8 @@ function setupShowEditor(edit) {
 		if (commit) {
 			session.showLayout = session.showDraft;
 		}
+		getById("showIcons").classList.add("hidden");
+		badge.setAttribute("aria-expanded", "false");
 		session.showDraft = null;
 		stage.innerHTML = "";
 		editor.classList.add("hidden");
@@ -60187,13 +60324,18 @@ function selectShowTile(tile) {
 	});
 	getById("showColor").value = graphic && graphic.color || "#ff7138";
 	var badge = getById("showBadge");
-	var custom = badge.querySelector('option[value="custom"]');
-	if (graphic && graphic.logo && !custom) {
-		badge.add(new Option(getTranslation("plate-custom"), "custom"));
-	} else if (custom && !(graphic && graphic.logo)) {
-		custom.remove();
+	if (changed) {
+		getById("showIcons").classList.add("hidden");
+		badge.setAttribute("aria-expanded", "false");
 	}
 	badge.value = graphic && graphic.badge || "none";
+	var glyph = plateGlyph(badge.value);
+	badge.title = getTranslation("plate-icon");
+	badge.setAttribute("aria-label", badge.title);
+	badge.textContent = glyph ? "" : getTranslation("plate-" + badge.value);
+	if (glyph) {
+		badge.appendChild(glyph);
+	}
 	getById("showBadgeSide").value = graphic && graphic.side || "before";
 	getById("showBadgeSide").disabled = getById("showBadge").value === "none";
 	getById("showEnter").value = graphic && graphic.enter || "fade";
