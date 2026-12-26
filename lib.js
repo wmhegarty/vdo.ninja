@@ -31410,6 +31410,20 @@ async function createRoom(roomname = false, reload = false) {
 	}
 
 	session.roomid = roomname;
+	// Rooms opens a fresh director link, bypassing the resume-session path.
+	if (session.label === false && !urlParams.has("label") && !urlParams.has("l")) {
+		var savedLabel = getStorage("directorLabel:" + session.roomid);
+		if (!savedLabel) {
+			var lastRoom = getStorage("directorOtherSettings");
+			if (lastRoom && lastRoom.roomid === session.roomid && lastRoom.label) {
+				savedLabel = lastRoom.label;
+				setStorage("directorLabel:" + session.roomid, savedLabel);
+			}
+		}
+		if (typeof savedLabel === "string" && savedLabel) {
+			session.label = savedLabel;
+		}
+	}
 	getById("dirroomid").innerHTML = decodeURIComponent(session.roomid);
 	getById("roomid").innerHTML = session.roomid;
 
@@ -33101,10 +33115,12 @@ async function createDirectorOnlyBox() {
 			newlabel = newlabel.trim();
 			if (newlabel === "") {
 				newlabel = false;
-				//ee.target.innerHTML = getTranslation("add-a-label");
+				removeStorage("directorLabel:" + session.roomid);
 				miniTranslate(ee.target, "add-a-label");
 				ee.target.classList.add("addALabel");
 			} else {
+				setStorage("directorLabel:" + session.roomid, newlabel);
+				ee.target.removeAttribute("data-translate");
 				ee.target.innerText = newlabel;
 				ee.target.classList.remove("addALabel");
 			}
@@ -33122,6 +33138,8 @@ async function createDirectorOnlyBox() {
 	labelID.style.position = "relative";
 	labelID.style.cursor = "pointer";
 	if (session.label) {
+		labelID.removeAttribute("data-translate");
+		labelID.classList.remove("addALabel");
 		labelID.innerText = session.label;
 	}
 	pokeIframeAPI("control-box", true, true);
