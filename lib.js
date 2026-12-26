@@ -59092,7 +59092,8 @@ function setupDirectorRoom() {
 					stop.dataset.sid = share.dataset.slot === "0" ? session.streamID + ":s" : session.generateStreamID(12);
 					stop.title = getTranslation("director-stop-app");
 					stop.innerHTML = '<img width="22" height="22" alt="" src="./thirdparty/fontawesome/7.3.1/stop.svg"><span></span>';
-					stop.lastChild.textContent = getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
+					capture.defaultName = getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
+					stop.lastChild.textContent = capture.defaultName;
 					stop.setAttribute("aria-label", stop.title + " " + stop.lastChild.textContent);
 					capture.stop = stop;
 					getById("directorCaptures").appendChild(stop);
@@ -59381,9 +59382,13 @@ function isDirectorApp(card, sid) {
 	return !!directorCaptureForStream(sid) || card.id.slice(-7) === "_screen" || card.id === "container_screen_director" || sid.endsWith(":s") || isScreenShareVideoElement(card.querySelector("video"));
 }
 
-function directorAppName(choice, sid) {
+function directorAppName(choice, sid, capture) {
 	if (choice && choice.appNames && Object.prototype.hasOwnProperty.call(choice.appNames, sid)) {
 		return choice.appNames[sid];
+	}
+	if (capture) {
+		var graphic = choice && choice.titles && choice.titles[sid];
+		return graphic && graphic.text || capture.defaultName;
 	}
 	return "";
 }
@@ -59426,18 +59431,17 @@ function updateDirectorAppName(card, choice) {
 		card.querySelector(".director-identity .streamID").prepend(input);
 		parts.appName = input;
 	}
-	var name = directorAppName(choice, sid);
-	if (document.activeElement !== parts.appName) {
-		parts.appName.value = name;
-	}
 	var capture = directorCaptureForStream(sid);
+	var name = directorAppName(choice, sid, capture);
+	if (document.activeElement !== parts.appName) {
+		parts.appName.value = directorAppName(choice, sid);
+	}
 	if (capture) {
 		clearTimeout(capture.timeout);
 		var stop = capture.stop;
-		var label = name || getTranslation("director-app-short") + " " + (Number(stop.dataset.slot) + 1);
-		if (stop.lastChild.textContent !== label) {
-			stop.lastChild.textContent = label;
-			stop.setAttribute("aria-label", stop.title + " " + label);
+		if (stop.lastChild.textContent !== name) {
+			stop.lastChild.textContent = name;
+			stop.setAttribute("aria-label", stop.title + " " + name);
 		}
 	}
 	parts.name.innerText = name || parts.sourceName;
@@ -60886,7 +60890,7 @@ function showPerson(card, sid, choice) {
 	var caption = card.directorCard.label && !card.directorCard.label.classList.contains("addALabel") ? name : "";
 	if (screen) {
 		// Keep director-only labels like “Your screen” off the output.
-		var appName = directorAppName(choice, sid);
+		var appName = directorAppName(choice, sid, directorCaptureForStream(sid));
 		name = appName || name;
 		caption = appName || getTranslation("guest-view-shared-screen");
 	}
