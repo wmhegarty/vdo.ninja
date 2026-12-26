@@ -324,6 +324,18 @@
 .director-room #directorShowMain {
 	width: 100%;
 }
+.director-room #directorShowLayout #directorShowMain {
+	gap: 4px;
+}
+.director-room #directorlayout #directorShowLayout #directorShowMain > button {
+	min-height: 26px;
+	padding: 3px 7px;
+	font-size: 12px;
+}
+.director-room #directorShowLayout #directorShowMain > span {
+	margin-right: 0;
+	font-size: 12px;
+}
 .director-room #directorShowMain:empty {
 	display: none;
 }

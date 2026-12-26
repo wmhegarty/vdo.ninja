@@ -58928,7 +58928,7 @@ function setupDirectorRoom() {
 				return;
 			}
 		}
-		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", "#cancelSingle", ".director-selected .director-close", "#showCancel"];
+		var selectors = ["#closeChat", "#popupSelector .director-panel-bar button", "#customizeLinks .director-panel-bar button", ".director-open .director-panel-bar button", "#cancelShowPicker", ".director-selected .director-close", "#showCancel"];
 		for (var j = 0; j < selectors.length; j++) {
 			var close = document.querySelector(selectors[j]);
 			if (close && close.getClientRects().length) {
@@ -60174,15 +60174,19 @@ function setupShowLayout() {
 		button.type = "button";
 		button.dataset.layout = choice;
 		setDirectorIcon(button, choice, getTranslation("director-layout-" + choice));
-		if (choice === "one") {
+		if (choice === "one" || choice === "host") {
 			button.setAttribute("aria-controls", "directorShowMain");
 		}
 		button.onclick = function () {
 			var current = session.showDraft || session.showLayout;
-			if (choice === "one") {
+			if (choice === "one" || choice === "host") {
 				// Keep the picker out of the saved layout until a guest is chosen.
 				var guests = getShowPeople(current);
-				people.pickingFor = people.pickingFor === current || current.mode === "one" ? null : current;
+				if (current.mode === choice || (people.pickingFor && people.pickingFor.button === button)) {
+					people.pickingFor = null;
+				} else {
+					people.pickingFor = { layout: current, button: button };
+				}
 				drawShowLayout(guests, getShowMain(guests, current), current);
 				var first = people.querySelector("button[data-sid]");
 				if (first) {
@@ -60225,18 +60229,19 @@ function setupShowLayout() {
 	edit.textContent = getTranslation("show-edit");
 	edit.setAttribute("aria-controls", "showEditor");
 	edit.setAttribute("aria-expanded", "false");
-	row.appendChild(edit);
 	var people = document.createElement("div");
 	people.id = "directorShowMain";
+	people.setAttribute("role", "group");
 	// Handle Escape inside the picker before the dock closes the guest sidebar.
 	window.addEventListener("keydown", function (event) {
 		if (people.pickingFor && event.key === "Escape" && !event.defaultPrevented && !event.isComposing && people.contains(event.target)) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
-			people.querySelector("#cancelSingle").click();
+			people.querySelector("#cancelShowPicker").click();
 		}
 	}, true);
 	row.appendChild(people);
+	row.appendChild(edit);
 	getById("directorlayout").insertBefore(row, getById("guestFeeds"));
 	row.after(getById("showEditor"));
 	setupShowEditor(edit);
@@ -60514,15 +60519,17 @@ function drawShowLayout(people, main, choice) {
 	plates.setAttribute("aria-pressed", shown && shown < available ? "mixed" : String(!!shown));
 	setDirectorIcon(plates, shown ? "plateOff" : "plateOn", getTranslation(shown ? "plate-hide-all" : "plate-show-all"));
 	var row = getById("directorShowMain");
-	if (!people.length || row.pickingFor !== choice) {
+	if (!people.length || (row.pickingFor && row.pickingFor.layout !== choice)) {
 		row.pickingFor = null;
 	}
-	var picking = !!row.pickingFor;
-	var single = getById("directorShowLayout").querySelector('[data-layout="one"]');
-	single.disabled = !people.length;
-	single.setAttribute("aria-expanded", picking || (choice.mode === "one" && people.length > 1));
+	var picking = row.pickingFor;
+	var mode = picking ? picking.button.dataset.layout : choice.mode;
 	getById("directorShowLayout").querySelectorAll("[data-layout]").forEach(function (button) {
 		var name = button.dataset.layout;
+		if (name === "one" || name === "host") {
+			button.disabled = !people.length;
+			button.setAttribute("aria-expanded", mode === name && (!!picking || people.length > 1));
+		}
 		button.setAttribute("aria-pressed", name === "names" || name === "rounded" ? !!choice[name] : choice.mode === name);
 	});
 	var focused = row.contains(document.activeElement) ? document.activeElement.dataset.sid : false;
@@ -60530,9 +60537,13 @@ function drawShowLayout(people, main, choice) {
 	if (!picking && (people.length < 2 || (choice.mode !== "host" && choice.mode !== "one"))) {
 		return;
 	}
-	var title = document.createElement("span");
-	title.innerText = getTranslation(!picking && choice.mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
-	row.appendChild(title);
+	var prompt = getTranslation(mode === "host" ? "director-layout-who-large" : "director-layout-who-shown");
+	row.setAttribute("aria-label", prompt);
+	if (picking) {
+		var title = document.createElement("span");
+		title.innerText = prompt;
+		row.appendChild(title);
+	}
 	people.forEach(function (person) {
 		var button = document.createElement("button");
 		button.type = "button";
@@ -60547,7 +60558,7 @@ function drawShowLayout(people, main, choice) {
 					return;
 				}
 				row.pickingFor = null;
-				choice.mode = "one";
+				choice.mode = mode;
 			}
 			choice.main = person.sid;
 			saveShowLayout();
@@ -60560,11 +60571,11 @@ function drawShowLayout(people, main, choice) {
 	if (picking) {
 		var cancel = document.createElement("button");
 		cancel.type = "button";
-		cancel.id = "cancelSingle";
+		cancel.id = "cancelShowPicker";
 		setDirectorIcon(cancel, "close", getTranslation("show-cancel"));
 		cancel.onclick = function () {
-			single.click();
-			single.focus();
+			picking.button.click();
+			picking.button.focus();
 		};
 		row.appendChild(cancel);
 	}
